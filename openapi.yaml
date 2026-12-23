@@ -125,26 +125,9 @@ components:
                     type: string
                 id:
                     type: integer
-                sources:
-                    items:
-                        format: date
-                        pattern: ^\d{4}-\d{2}-\d{2}$
-                        type: string
-                    type: array
-                updated:
-                    format: date-time
-                    type: string
-                updated_by:
-                    enum:
-                        - dream
-                        - agent
-                        - user
             required:
                 - id
                 - content
-                - sources
-                - updated
-                - updated_by
             type: object
         Error:
             additionalProperties: false
@@ -363,10 +346,6 @@ components:
                     items:
                         type: string
                     type: array
-                archived:
-                    type:
-                        - string
-                        - "null"
                 entries:
                     items:
                         $ref: '#/components/schemas/Entry'
@@ -383,7 +362,6 @@ components:
                 - topic
                 - kind
                 - aliases
-                - archived
                 - entries
             type: object
         Violation:

@@ -18,7 +18,7 @@ All routes except `/healthz` require `Authorization: Bearer TOKEN`. Bodies are J
 | POST | `/diary/normalize` | Safe synchronous index repair; reuses vectors |
 | POST | `/diary/init` | Full synchronous index rebuild; REST only |
 | GET | `/memory/topics` | Directory including empty kinds, excluding archived projects |
-| GET | `/memory/entries` | Optional repeated `topic` names or aliases; none means all |
+| GET | `/memory/entries` | Optional repeated `topic` names or aliases; none means all. Returns `topic`, `kind`, `aliases` and entries with only `id` and `content` |
 | POST | `/memory/entries` | `topic`, `content`, optional `kind`, `sources`, `aliases`; HTTP 201 |
 | PUT | `/memory/entries/{id}` | Replace `content`; optional `sources` are unioned, keeping the newest five |
 | DELETE | `/memory/entries/{id}` | Delete entry, clean up empty non-core topic |
@@ -37,6 +37,8 @@ Similar uses nonempty `recent` in preference to `user_message`, formats each tur
 
 Errors use `{"status":"error","code":"...","message":"...","details":{...}}`. Details are optional. Busy errors (`MEMORY_BUSY`, `DIARY_BUSY`) return HTTP 503 and `Retry-After: 10`. Other codes distinguish validation (400), authentication (401), missing resources (404), conflicts/caps (409), provider failures (502), and internal/parse failures (500). Debug mode adds diagnostic information to server errors. Job failures appear in `/memory/status`, not in the already-returned 202 response. Provider rejections (LLM or embedding) are logged with the HTTP status and up to 2000 code points of the provider's response body, and the same detail appears in the failed job's `error`; to retry a failed dream, call `POST /memory/dream`.
 
+Entry provenance (`sources`, `updated`, `updated_by`) is not returned by any read API; it is in the CSV snapshots under `data/memory/`.
+
 ## MCP
 
 Connect a streamable HTTP MCP client to `http://localhost:8188/mcp`, supplying the bearer token. The handler is stateless. The token is the only access check; host and origin are not restricted.
@@ -46,7 +48,7 @@ Connect a streamable HTTP MCP client to `http://localhost:8188/mcp`, supplying t
 | `diary_search`, `diary_latest`, `diary_get` | Shared diary reads |
 | `diary_add`, `diary_patch` | Flat metadata fields; patch has no date or location |
 | `diary_normalize` | Safe index repair |
-| `memory_list_topics`, `memory_get_entries` | Directory and facts; get accepts `topics` array and returns only entry ids and content (REST also returns `sources`, `updated` and `updated_by`) |
+| `memory_list_topics`, `memory_get_entries` | Directory and facts; get accepts `topics` array and returns the same shape as REST |
 | `memory_add`, `memory_update`, `memory_drop` | Fact mutation; same semantics as REST |
 | `memory_set_topic`, `memory_archive_project` | Alias replacement / project completion |
 | `memory_normalize`, `memory_status` | Maintenance and progress |

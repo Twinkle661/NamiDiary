@@ -176,6 +176,31 @@ func (l Library) Select(refs []string) (Library, error) {
 	return out, nil
 }
 
+type EntryView struct {
+	ID      int64  `json:"id"`
+	Content string `json:"content"`
+}
+type TopicView struct {
+	Topic   string      `json:"topic"`
+	Kind    string      `json:"kind"`
+	Aliases []string    `json:"aliases"`
+	Entries []EntryView `json:"entries"`
+}
+
+// View is what REST and MCP readers get. Provenance (sources, updated,
+// updated_by) is internal bookkeeping; CSV snapshots carry it in full.
+func (l Library) View() []TopicView {
+	out := []TopicView{}
+	for _, t := range l {
+		v := TopicView{t.Topic, t.Kind, t.Aliases, []EntryView{}}
+		for _, e := range t.Entries {
+			v.Entries = append(v.Entries, EntryView{e.ID, e.Content})
+		}
+		out = append(out, v)
+	}
+	return out
+}
+
 // Prompt renders the library for the memory agents: one line per entry with its
 // newest source date, which costs far fewer tokens than the JSON form.
 func (l Library) Prompt() string {

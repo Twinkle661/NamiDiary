@@ -192,7 +192,7 @@ func call(ctx context.Context, a *rest.API, name string, in Input) (any, error) 
 		if l, err = l.Select(in.Topics); err != nil {
 			return nil, err
 		}
-		return entriesView(l), nil
+		return l.View(), nil
 	case "memory_status":
 		return a.Worker.Status(ctx)
 	case "memory_normalize":
@@ -205,31 +205,6 @@ func call(ctx context.Context, a *rest.API, name string, in Input) (any, error) 
 		out["id"] = result.AddedIDs[0]
 	}
 	return out, err
-}
-
-type entryView struct {
-	ID      int64  `json:"id"`
-	Content string `json:"content"`
-}
-type topicView struct {
-	Topic   string      `json:"topic"`
-	Kind    string      `json:"kind"`
-	Aliases []string    `json:"aliases"`
-	Entries []entryView `json:"entries"`
-}
-
-// entriesView leaves out provenance (sources, updated, updated_by): it is
-// bookkeeping the agent does not need. REST still returns it.
-func entriesView(l memory.Library) []topicView {
-	out := []topicView{}
-	for _, t := range l {
-		v := topicView{t.Topic, t.Kind, t.Aliases, []entryView{}}
-		for _, e := range t.Entries {
-			v.Entries = append(v.Entries, entryView{e.ID, e.Content})
-		}
-		out = append(out, v)
-	}
-	return out
 }
 
 func validateInput(raw json.RawMessage, fields map[string]string, required []string) error {
