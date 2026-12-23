@@ -6,6 +6,7 @@ components:
                 job:
                     enum:
                         - dream
+                        - review
                         - maintenance
                         - init
                         - restore
@@ -209,6 +210,7 @@ components:
                 type:
                     enum:
                         - dream
+                        - review
                         - maintenance
                         - init
                         - restore
@@ -1559,6 +1561,69 @@ paths:
                                 const: "10"
                                 type: string
             summary: Run a dream now
+    /memory/review:
+        post:
+            description: "REST only. Starts a review job: tidies the whole library against the newest diaries, then archives and compacts. Poll status for asynchronous failure."
+            operationId: post_memory_review
+            parameters:
+                - in: query
+                  name: recent
+                  required: false
+                  schema:
+                    description: Diaries to read in full; defaults to memory.review.context_diaries.
+                    maximum: 365
+                    minimum: 1
+                    type: integer
+            responses:
+                "202":
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/components/schemas/Accepted'
+                    description: Success
+                "400":
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/components/schemas/Error'
+                    description: Invalid request, length, core-topic or future-date constraint.
+                "401":
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/components/schemas/Error'
+                    description: Missing or invalid bearer token.
+                "409":
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/components/schemas/Error'
+                    description: Conflict, expired patch window, kind/alias/topic-cap or archived-topic constraint.
+                "500":
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/components/schemas/Error'
+                    description: Internal, diary parse or embedding configuration error.
+                "502":
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/components/schemas/Error'
+                    description: Provider error.
+                "503":
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/components/schemas/Error'
+                    description: 'Busy: retry after 10 seconds.'
+                    headers:
+                        Retry-After:
+                            description: Retry delay in seconds.
+                            schema:
+                                const: "10"
+                                type: string
+            summary: Review the whole memory library now
     /memory/normalize:
         post:
             operationId: post_memory_normalize

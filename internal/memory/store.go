@@ -224,12 +224,15 @@ func (s *Store) apply(lib *Library, src Source, a Action, o ApplyOptions, next *
 	if o.AllowedOps != nil && !o.AllowedOps[a.Op] {
 		return apperr.Invalid("Operation is not allowed for this agent.")
 	}
-	valid := map[string]bool{"add": true, "update": true, "drop": true, "set_topic": true, "archive_project": true}
+	valid := map[string]bool{"add": true, "update": true, "drop": true, "set_topic": true, "archive_project": true, "move": true}
 	if !valid[a.Op] {
 		return apperr.Invalid("Unknown action operation.")
 	}
-	if a.Op != "add" && (a.Kind != "" || len(a.Aliases) > 0 && a.Op != "set_topic") {
+	if a.Op != "add" && a.Op != "move" && (a.Kind != "" || len(a.Aliases) > 0 && a.Op != "set_topic") {
 		return apperr.Invalid("Fields are not valid for this operation.")
+	}
+	if a.Op == "move" && (a.Content != "" || len(a.Sources) > 0) {
+		return apperr.Invalid("Move keeps content and sources; change them with a separate update.")
 	}
 	if a.Op == "add" || a.Op == "update" {
 		a.Content = strings.TrimSpace(a.Content)
@@ -252,13 +255,22 @@ func (s *Store) apply(lib *Library, src Source, a Action, o ApplyOptions, next *
 			}
 		}
 	}
-	ti, ei := -1, -1
-	if a.Op == "update" || a.Op == "drop" {
+	// ti is the topic written to; from is where a moved entry sits now.
+	ti, ei, from := -1, -1, -1
+	if a.Op == "update" || a.Op == "drop" || a.Op == "move" {
 		ti, ei = l.Find(a.ID)
 		if ti < 0 {
 			return apperr.Missing("Entry not found.")
 		}
-	} else {
+	}
+	if a.Op == "move" {
+		from = ti
+		if o.AllowedKindsForWrite != nil && !o.AllowedKindsForWrite[l[from].Kind] {
+			return apperr.Invalid("Writing this kind is not allowed for this agent.")
+		}
+	}
+	places := a.Op == "add" || a.Op == "move"
+	if a.Op != "update" && a.Op != "drop" {
 		var err error
 		a.Topic, err = name(a.Topic)
 		if err != nil {
@@ -266,7 +278,7 @@ func (s *Store) apply(lib *Library, src Source, a Action, o ApplyOptions, next *
 		}
 		ti = l.Resolve(a.Topic)
 	}
-	if a.Op == "add" && ti < 0 {
+	if places && ti < 0 {
 		if o.ForbidCreateTopic {
 			return apperr.Invalid("Creating topics is not allowed.")
 		}
@@ -292,7 +304,7 @@ func (s *Store) apply(lib *Library, src Source, a Action, o ApplyOptions, next *
 			return err
 		}
 		l[ti].Aliases = as
-	} else if a.Op == "add" {
+	} else if places {
 		if a.Kind != "" && a.Kind != l[ti].Kind {
 			return apperr.New(409, "KIND_MISMATCH", "Kind does not match existing topic.")
 		}
@@ -307,11 +319,18 @@ func (s *Store) apply(lib *Library, src Source, a Action, o ApplyOptions, next *
 		return apperr.Invalid("Writing this kind is not allowed for this agent.")
 	}
 	now := time.Now().UTC().Format(time.RFC3339Nano)
+	if places && l[ti].Archived != nil {
+		return apperr.New(409, "TOPIC_ARCHIVED", "Cannot add to an archived project.")
+	}
 	switch a.Op {
-	case "add":
-		if l[ti].Archived != nil {
-			return apperr.New(409, "TOPIC_ARCHIVED", "Cannot add to an archived project.")
+	case "move":
+		if from == ti {
+			return apperr.Invalid("The entry is already in this topic.")
 		}
+		e := l[from].Entries[ei]
+		l[from].Entries = append(l[from].Entries[:ei], l[from].Entries[ei+1:]...)
+		l[ti].Entries = append(l[ti].Entries, e)
+	case "add":
 		sources, err := NormalizeSources(a.Sources)
 		if err != nil {
 			return err

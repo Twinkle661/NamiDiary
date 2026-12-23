@@ -151,7 +151,7 @@ func TestFullServer(t *testing.T) {
 	for _, tc := range []struct {
 		path   string
 		status int
-	}{{"/memory/dream", 202}, {"/memory/dream?date=2026-01-03", 202}, {"/memory/dream?date=2026-01-02", 404}, {"/memory/dream?date=2026-02-30", 400}, {"/memory/dream?date=2026-01-03&date=2026-01-05", 400}} {
+	}{{"/memory/review", 202}, {"/memory/review?recent=28", 202}, {"/memory/review?recent=0", 400}, {"/memory/dream", 202}, {"/memory/dream?date=2026-01-03", 202}, {"/memory/dream?date=2026-01-02", 404}, {"/memory/dream?date=2026-02-30", 400}, {"/memory/dream?date=2026-01-03&date=2026-01-05", 400}} {
 		waitIdle()
 		status, body := request("POST", tc.path, "", true)
 		if status != tc.status {
@@ -192,7 +192,7 @@ func TestFullServer(t *testing.T) {
 		t.Fatalf("tools %d", len(listed.Tools))
 	}
 	for _, tool := range listed.Tools {
-		if strings.Contains(tool.Name, "init") || strings.Contains(tool.Name, "restore") || strings.Contains(tool.Name, "snapshots") || strings.Contains(tool.Name, "dream") {
+		if strings.Contains(tool.Name, "init") || strings.Contains(tool.Name, "restore") || strings.Contains(tool.Name, "snapshots") || strings.Contains(tool.Name, "dream") || strings.Contains(tool.Name, "review") {
 			t.Fatal("destructive maintenance exposed")
 		}
 	}

@@ -23,4 +23,4 @@ You receive today's date, the limits, the full memory library with entry ids, on
 
 Every added entry needs at least one source date.
 
-Allowed operations: add, update, drop, set_topic, archive_project.
+Allowed operations: add, update, move, drop, set_topic, archive_project.

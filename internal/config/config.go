@@ -88,8 +88,41 @@ type LLM struct {
 		Dream   Override `yaml:"dream"`
 		Archive Override `yaml:"archive"`
 		Compact Override `yaml:"compact"`
+		Review  Override `yaml:"review"`
 	} `yaml:"agents"`
 }
+
+// Review schedules the periodic pass over the whole memory library.
+type Review struct {
+	Day            string `yaml:"day"`
+	ContextDiaries int    `yaml:"context_diaries"`
+}
+
+// Due reports whether writing the diary of this date (yyyy-MM-dd) triggers a
+// review. Only the diary's own date counts, never the clock; a day without a
+// diary is skipped.
+func (r Review) Due(date string) bool {
+	t, err := time.Parse("2006-01-02", date)
+	if err != nil {
+		return false
+	}
+	if n, err := strconv.Atoi(r.Day); err == nil {
+		return t.Day() == n
+	}
+	return strings.EqualFold(r.Day, t.Weekday().String())
+}
+func (r Review) validDay() bool {
+	if n, err := strconv.Atoi(r.Day); err == nil {
+		return n >= 1 && n <= 28
+	}
+	for d := time.Sunday; d <= time.Saturday; d++ {
+		if strings.EqualFold(r.Day, d.String()) {
+			return true
+		}
+	}
+	return strings.EqualFold(r.Day, "off")
+}
+
 type Retention struct {
 	Policy string        `yaml:"policy"`
 	MaxAge time.Duration `yaml:"max_age"`
@@ -106,6 +139,7 @@ type Memory struct {
 		ContextDiaries   int `yaml:"context_diaries"`
 		ContextSummaries int `yaml:"context_summaries"`
 	} `yaml:"dream"`
+	Review      Review `yaml:"review"`
 	Maintenance struct {
 		Interval time.Duration `yaml:"interval"`
 	} `yaml:"maintenance"`
@@ -138,9 +172,10 @@ func Defaults() Config {
 	c.Context.Static.MaxRecent = 60
 	c.Context.Dynamic.MaxLimit = 60
 	c.Memory.EntryMaxChars = 200
-	c.Memory.Limits = Limits{Profile: Limit{MaxEntries: 30}, Preference: Limit{MaxEntries: 30}, Self: Limit{MaxEntries: 20}, People: Limit{20, 20}, Area: Limit{15, 20}, Project: Limit{15, 15}}
+	c.Memory.Limits = Limits{Profile: Limit{MaxEntries: 20}, Preference: Limit{MaxEntries: 20}, Self: Limit{MaxEntries: 20}, People: Limit{15, 15}, Area: Limit{8, 15}, Project: Limit{15, 8}}
 	c.Memory.Dream.ContextDiaries = 3
 	c.Memory.Dream.ContextSummaries = 7
+	c.Memory.Review = Review{Day: "sunday", ContextDiaries: 14}
 	c.Memory.Backup.Retention = Retention{"max_age", 720 * time.Hour}
 	c.Memory.LLM = LLM{BaseURL: "https://openrouter.ai/api/v1", Model: "google/gemini-2.5-flash", Temperature: 0.2, MaxTokens: 8192, Timeout: 180 * time.Second, JSONMode: true, MaxAttempts: 3}
 	return c
@@ -274,7 +309,7 @@ func (c Config) Validate() []string {
 	check(c.App.DataDir != "", "app.data_dir is required")
 	_, err := time.LoadLocation(c.App.Timezone)
 	check(err == nil, "app.timezone is invalid")
-	for k, v := range map[string]int{"diary.search_limit": c.Diary.SearchLimit, "diary.latest_max": c.Diary.LatestMax, "diary.similar_limit": c.Diary.SimilarLimit, "diary.similar_query_max_chars": c.Diary.SimilarQueryMaxChars, "diary.embedding.dimensions": c.Diary.Embedding.Dimensions, "diary.embedding.batch_size": c.Diary.Embedding.BatchSize, "diary.embedding.concurrency": c.Diary.Embedding.Concurrency, "context.static.max_recent": c.Context.Static.MaxRecent, "context.dynamic.max_limit": c.Context.Dynamic.MaxLimit, "memory.dream.context_diaries": c.Memory.Dream.ContextDiaries, "memory.llm.max_tokens": c.Memory.LLM.MaxTokens, "memory.llm.max_attempts": c.Memory.LLM.MaxAttempts} {
+	for k, v := range map[string]int{"diary.search_limit": c.Diary.SearchLimit, "diary.latest_max": c.Diary.LatestMax, "diary.similar_limit": c.Diary.SimilarLimit, "diary.similar_query_max_chars": c.Diary.SimilarQueryMaxChars, "diary.embedding.dimensions": c.Diary.Embedding.Dimensions, "diary.embedding.batch_size": c.Diary.Embedding.BatchSize, "diary.embedding.concurrency": c.Diary.Embedding.Concurrency, "context.static.max_recent": c.Context.Static.MaxRecent, "context.dynamic.max_limit": c.Context.Dynamic.MaxLimit, "memory.dream.context_diaries": c.Memory.Dream.ContextDiaries, "memory.review.context_diaries": c.Memory.Review.ContextDiaries, "memory.llm.max_tokens": c.Memory.LLM.MaxTokens, "memory.llm.max_attempts": c.Memory.LLM.MaxAttempts} {
 		check(v > 0, k+" must be positive")
 	}
 	check(c.Context.Static.DefaultRecent >= 0 && c.Context.Static.DefaultRecent <= c.Context.Static.MaxRecent, "context.static.default_recent out of bounds")
@@ -290,6 +325,7 @@ func (c Config) Validate() []string {
 		check(v > 0, k+" must be positive")
 	}
 	check(c.Memory.Dream.ContextSummaries >= 0, "memory.dream.context_summaries must be nonnegative")
+	check(c.Memory.Review.validDay(), "memory.review.day must be a weekday name, a day of the month in 1..28, or off")
 	check(c.Memory.Maintenance.Interval >= 0, "memory.maintenance.interval must be nonnegative")
 	check(c.Memory.Backup.Retention.Policy == "max_age", "unsupported retention policy")
 	for k, v := range map[string]string{"diary.embedding.base_url": c.Diary.Embedding.BaseURL, "memory.llm.base_url": c.Memory.LLM.BaseURL} {
@@ -299,7 +335,7 @@ func (c Config) Validate() []string {
 	check(c.Diary.Embedding.Model != "" && c.Diary.Embedding.APIKey != "", "embedding model and API key are required")
 	check(c.Memory.LLM.Model != "" && c.Memory.LLM.APIKey != "", "LLM model and API key are required")
 	check(c.Memory.LLM.Temperature >= 0 && c.Memory.LLM.Temperature <= 2, "memory.llm.temperature must be in 0..2")
-	for _, o := range []Override{c.Memory.LLM.Agents.Dream, c.Memory.LLM.Agents.Archive, c.Memory.LLM.Agents.Compact} {
+	for _, o := range []Override{c.Memory.LLM.Agents.Dream, c.Memory.LLM.Agents.Archive, c.Memory.LLM.Agents.Compact, c.Memory.LLM.Agents.Review} {
 		check(o.Temperature == nil || (*o.Temperature >= 0 && *o.Temperature <= 2), "agent temperature must be in 0..2")
 	}
 	return e

@@ -34,6 +34,8 @@ func (c *Client) Complete(ctx context.Context, agent string, messages []Message)
 		o = c.Config.Agents.Archive
 	case "compact":
 		o = c.Config.Agents.Compact
+	case "review":
+		o = c.Config.Agents.Review
 	}
 	if o.Model != "" {
 		model = o.Model

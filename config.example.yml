@@ -36,15 +36,18 @@ memory:
     agent: ""               # empty → "the agent"
     user: ""                # empty → "the user"
   limits:
-    profile:    { max_entries: 30 }
-    preference: { max_entries: 30 }
+    profile:    { max_entries: 20 }
+    preference: { max_entries: 20 }
     self:       { max_entries: 20 }
-    people:     { max_topics: 20, max_entries: 20 }
-    area:       { max_topics: 15, max_entries: 20 }
-    project:    { max_topics: 15, max_entries: 15 }
+    people:     { max_topics: 15, max_entries: 15 }
+    area:       { max_topics: 8,  max_entries: 15 }
+    project:    { max_topics: 15, max_entries: 8 }
   dream:
     context_diaries: 3      # how many latest diaries (full text + front matter) the dream sees
     context_summaries: 7    # how many diaries before those it sees as one-line summaries; 0 disables
+  review:                   # periodic pass over the whole library, after that day's dream
+    day: sunday             # weekday name, day of the month (1-28), or off; matched against the diary's date
+    context_diaries: 14     # how many latest diaries (full text) it sees; use about 31 for a monthly review
   maintenance:
     interval: 0s            # periodic normalize; 0 disables the timer
   backup:
@@ -64,4 +67,5 @@ memory:
       dream:   { model: "", temperature: null }
       archive: { model: "", temperature: null }
       compact: { model: "", temperature: null }
+      review:  { model: "", temperature: null }
   prompts_dir: ""           # optional; if set, files here override embedded prompts by name

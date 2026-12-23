@@ -33,19 +33,21 @@ Every scalar has a `NAMIDIARY_` environment name using double underscores betwee
 | `memory.names.agent` | `empty` | `NAMIDIARY_MEMORY__NAMES__AGENT` |
 | `memory.names.user` | `empty` | `NAMIDIARY_MEMORY__NAMES__USER` |
 | `memory.limits.profile.max_topics` | `0` | `NAMIDIARY_MEMORY__LIMITS__PROFILE__MAX_TOPICS` |
-| `memory.limits.profile.max_entries` | `30` | `NAMIDIARY_MEMORY__LIMITS__PROFILE__MAX_ENTRIES` |
+| `memory.limits.profile.max_entries` | `20` | `NAMIDIARY_MEMORY__LIMITS__PROFILE__MAX_ENTRIES` |
 | `memory.limits.preference.max_topics` | `0` | `NAMIDIARY_MEMORY__LIMITS__PREFERENCE__MAX_TOPICS` |
-| `memory.limits.preference.max_entries` | `30` | `NAMIDIARY_MEMORY__LIMITS__PREFERENCE__MAX_ENTRIES` |
+| `memory.limits.preference.max_entries` | `20` | `NAMIDIARY_MEMORY__LIMITS__PREFERENCE__MAX_ENTRIES` |
 | `memory.limits.self.max_topics` | `0` | `NAMIDIARY_MEMORY__LIMITS__SELF__MAX_TOPICS` |
 | `memory.limits.self.max_entries` | `20` | `NAMIDIARY_MEMORY__LIMITS__SELF__MAX_ENTRIES` |
-| `memory.limits.people.max_topics` | `20` | `NAMIDIARY_MEMORY__LIMITS__PEOPLE__MAX_TOPICS` |
-| `memory.limits.people.max_entries` | `20` | `NAMIDIARY_MEMORY__LIMITS__PEOPLE__MAX_ENTRIES` |
-| `memory.limits.area.max_topics` | `15` | `NAMIDIARY_MEMORY__LIMITS__AREA__MAX_TOPICS` |
-| `memory.limits.area.max_entries` | `20` | `NAMIDIARY_MEMORY__LIMITS__AREA__MAX_ENTRIES` |
+| `memory.limits.people.max_topics` | `15` | `NAMIDIARY_MEMORY__LIMITS__PEOPLE__MAX_TOPICS` |
+| `memory.limits.people.max_entries` | `15` | `NAMIDIARY_MEMORY__LIMITS__PEOPLE__MAX_ENTRIES` |
+| `memory.limits.area.max_topics` | `8` | `NAMIDIARY_MEMORY__LIMITS__AREA__MAX_TOPICS` |
+| `memory.limits.area.max_entries` | `15` | `NAMIDIARY_MEMORY__LIMITS__AREA__MAX_ENTRIES` |
 | `memory.limits.project.max_topics` | `15` | `NAMIDIARY_MEMORY__LIMITS__PROJECT__MAX_TOPICS` |
-| `memory.limits.project.max_entries` | `15` | `NAMIDIARY_MEMORY__LIMITS__PROJECT__MAX_ENTRIES` |
+| `memory.limits.project.max_entries` | `8` | `NAMIDIARY_MEMORY__LIMITS__PROJECT__MAX_ENTRIES` |
 | `memory.dream.context_diaries` | `3` | `NAMIDIARY_MEMORY__DREAM__CONTEXT_DIARIES` |
 | `memory.dream.context_summaries` | `7` | `NAMIDIARY_MEMORY__DREAM__CONTEXT_SUMMARIES` |
+| `memory.review.day` | `sunday` | `NAMIDIARY_MEMORY__REVIEW__DAY` |
+| `memory.review.context_diaries` | `14` | `NAMIDIARY_MEMORY__REVIEW__CONTEXT_DIARIES` |
 | `memory.maintenance.interval` | `0s` | `NAMIDIARY_MEMORY__MAINTENANCE__INTERVAL` |
 | `memory.backup.retention.policy` | `max_age` | `NAMIDIARY_MEMORY__BACKUP__RETENTION__POLICY` |
 | `memory.backup.retention.max_age` | `720h0m0s` | `NAMIDIARY_MEMORY__BACKUP__RETENTION__MAX_AGE` |
@@ -63,8 +65,10 @@ Every scalar has a `NAMIDIARY_` environment name using double underscores betwee
 | `memory.llm.agents.archive.temperature` | `inherit` | `NAMIDIARY_MEMORY__LLM__AGENTS__ARCHIVE__TEMPERATURE` |
 | `memory.llm.agents.compact.model` | `empty` | `NAMIDIARY_MEMORY__LLM__AGENTS__COMPACT__MODEL` |
 | `memory.llm.agents.compact.temperature` | `inherit` | `NAMIDIARY_MEMORY__LLM__AGENTS__COMPACT__TEMPERATURE` |
+| `memory.llm.agents.review.model` | `empty` | `NAMIDIARY_MEMORY__LLM__AGENTS__REVIEW__MODEL` |
+| `memory.llm.agents.review.temperature` | `inherit` | `NAMIDIARY_MEMORY__LLM__AGENTS__REVIEW__TEMPERATURE` |
 | `memory.prompts_dir` | `empty` | `NAMIDIARY_MEMORY__PROMPTS_DIR` |
 
-`memory.entry_max_chars` is 20..2000, counted as Unicode code points. All counts are positive except static default recent and dream context summaries (may be zero); maintenance interval may be zero to disable the timer. Per-agent temperatures inherit when null. URLs must be absolute HTTP(S) URLs. Custom prompt files in `memory.prompts_dir` override embedded `dream.md`, `archive.md`, `compact.md`, and `shared_rules.md` individually. Include the shared rules with `{{template "shared_rules" .}}`; without the trailing dot the job fails, because the rules would get no values. Templates receive `AgentName`, `UserName`, `Language`, `EntryMaxChars`, `Limits`, and `Today`.
+`memory.entry_max_chars` is 20..2000, counted as Unicode code points. All counts are positive except static default recent and dream context summaries (may be zero); maintenance interval may be zero to disable the timer. `memory.review.day` is a weekday name, a day of the month from 1 to 28, or `off`. Per-agent temperatures inherit when null. URLs must be absolute HTTP(S) URLs. Custom prompt files in `memory.prompts_dir` override embedded `dream.md`, `archive.md`, `compact.md`, `review.md`, and `shared_rules.md` individually. Include the shared rules with `{{template "shared_rules" .}}`; without the trailing dot the job fails, because the rules would get no values. Templates receive `AgentName`, `UserName`, `Language`, `EntryMaxChars`, `Limits`, and `Today`.
 
 See [config.example.yml](../config.example.yml) for an annotated example.

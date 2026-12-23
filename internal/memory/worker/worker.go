@@ -28,6 +28,7 @@ type Job struct {
 	Error    string `json:"error,omitempty"`
 	Recent   int    `json:"-"`
 	Snapshot string `json:"-"`
+	Review   bool   `json:"-"`
 }
 type Status struct {
 	Busy            bool               `json:"busy"`
@@ -52,6 +53,7 @@ type Worker struct {
 	current            *Job
 	last               []Job
 	pendingDream       bool
+	pendingReview      bool
 	pendingMaintenance bool
 	stopped            bool
 }
@@ -70,18 +72,22 @@ func (w *Worker) signal() {
 	default:
 	}
 }
-func (w *Worker) EnqueueDream(_ string) {
+
+// EnqueueDream schedules a dream for a newly added diary, followed by a review
+// when the diary falls on the configured review day.
+func (w *Worker) EnqueueDream(date string) {
 	w.mu.Lock()
 	if w.stopped {
 		w.mu.Unlock()
 		return
 	}
 	w.pendingDream = true
+	w.pendingReview = w.pendingReview || w.Store.Config.Review.Due(date)
 	w.mu.Unlock()
 	w.signal()
 }
 func (w *Worker) Request(job string, recent int, snapshot string) error {
-	if job != "maintenance" && job != "init" && job != "restore" {
+	if job != "maintenance" && job != "init" && job != "restore" && job != "review" {
 		return apperr.Invalid("Unknown job.")
 	}
 	if recent < 0 || recent > 365 {
@@ -193,7 +199,7 @@ func (w *Worker) Stop() {
 	if w.pendingDream {
 		slog.Warn("Dropping pending dream on shutdown")
 	}
-	w.pendingDream = false
+	w.pendingDream, w.pendingReview = false, false
 	w.mu.Unlock()
 	w.cancel()
 	<-w.done
@@ -223,7 +229,8 @@ func (w *Worker) loop() {
 			j := Job{Started: time.Now().UTC().Format(time.RFC3339Nano)}
 			if w.pendingDream {
 				j.Type = "dream"
-				w.pendingDream = false
+				j.Review = w.pendingReview
+				w.pendingDream, w.pendingReview = false, false
 			} else if w.pendingMaintenance {
 				j.Type = "maintenance"
 				w.pendingMaintenance = false
@@ -250,7 +257,13 @@ func (w *Worker) run(j Job) {
 			until = &j.Date
 		}
 		err = w.Runner.Run(w.ctx, "dream", until, "")
-		err = errors.Join(err, w.maintain(w.ctx))
+		if j.Review {
+			err = errors.Join(err, w.review(w.ctx, w.Store.Config.Review.ContextDiaries))
+		} else {
+			err = errors.Join(err, w.maintain(w.ctx))
+		}
+	case "review":
+		err = w.review(w.ctx, j.Recent)
 	case "maintenance":
 		err = w.maintain(w.ctx)
 	case "restore":
@@ -276,6 +289,16 @@ func (w *Worker) run(j Job) {
 	w.mu.Unlock()
 	w.gate.Unlock()
 	w.signal()
+}
+
+// review tidies the library before maintenance, so entries are moved to the
+// right topic before anything over its limit is compacted. If it fails,
+// maintenance waits for the next job rather than compacting untidied topics.
+func (w *Worker) review(ctx context.Context, recent int) error {
+	if err := w.Runner.Review(ctx, recent); err != nil {
+		return err
+	}
+	return w.maintain(ctx)
 }
 func (w *Worker) maintain(ctx context.Context) error {
 	var errs []error

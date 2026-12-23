@@ -6,6 +6,8 @@ import (
 	"strings"
 	"testing"
 	"time"
+
+	"gopkg.in/yaml.v3"
 )
 
 func TestLoadPrecedenceAndOverrides(t *testing.T) {
@@ -78,5 +80,51 @@ func TestYAMLDurationAndMissingFiles(t *testing.T) {
 	c, err = Load()
 	if err != nil || c.Diary.PatchWindow != 90*time.Minute {
 		t.Fatalf("duration %v", err)
+	}
+}
+func TestReviewDay(t *testing.T) {
+	for _, tc := range []struct {
+		day, date string
+		due       bool
+	}{
+		{"sunday", "2026-12-27", true}, {"Sunday", "2026-12-28", false}, {"15", "2026-12-15", true}, {"15", "2026-12-16", false},
+		{"5", "2026-12-15", false}, {"off", "2026-12-27", false}, {"sunday", "not a date", false}} {
+		if got := (Review{Day: tc.day}).Due(tc.date); got != tc.due {
+			t.Errorf("%s on %s: %v", tc.day, tc.date, got)
+		}
+	}
+	for day, ok := range map[string]bool{"off": true, "MONDAY": true, "1": true, "28": true, "29": false, "0": false, "sun": false, "": false} {
+		if (Review{Day: day}).validDay() != ok {
+			t.Errorf("valid %q", day)
+		}
+	}
+	// Unquoted YAML numbers and "off" must reach the string field intact.
+	for _, day := range []string{"15", "off"} {
+		path := filepath.Join(t.TempDir(), "config.yml")
+		if err := os.WriteFile(path, []byte("memory:\n  review:\n    day: "+day+"\n"), 0600); err != nil {
+			t.Fatal(err)
+		}
+		t.Setenv("NAMIDIARY_CONFIG", path)
+		t.Setenv("NAMIDIARY_ENV_FILE", path+".missing")
+		t.Setenv("NAMIDIARY_APP__API_KEY", "api")
+		t.Setenv("NAMIDIARY_DIARY__EMBEDDING__API_KEY", "embedding")
+		t.Setenv("NAMIDIARY_MEMORY__LLM__API_KEY", "llm")
+		c, err := Load()
+		if err != nil || c.Memory.Review.Day != day || c.Memory.Review.ContextDiaries != 14 {
+			t.Fatalf("%s: %v %+v", day, err, c.Memory.Review)
+		}
+	}
+}
+func TestExampleConfigMatchesDefaults(t *testing.T) {
+	c := Config{}
+	b, err := os.ReadFile("../../config.example.yml")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err = yaml.Unmarshal(b, &c); err != nil {
+		t.Fatal(err)
+	}
+	if got, want := c.Masked(), Defaults().Masked(); got != want {
+		t.Fatalf("example differs from defaults:\n%s\n%s", got, want)
 	}
 }
