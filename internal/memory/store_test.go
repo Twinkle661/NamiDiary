@@ -163,3 +163,45 @@ func TestRepairPreservesValidSourceDates(t *testing.T) {
 		t.Fatalf("repair not idempotent %v %v", changed, err)
 	}
 }
+
+func TestSourcesAreBounded(t *testing.T) {
+	s, _ := testutil.Store(t)
+	ctx := context.Background()
+	add := memory.Action{Op: "add", Topic: "profile", Content: "fact", Sources: []string{"2026-01-05", "2026-01-01", "2026-01-03", "2026-01-02", "2026-01-04"}}
+	r, err := s.Apply(ctx, memory.Dream, []memory.Action{add}, memory.ApplyOptions{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err = s.Apply(ctx, memory.Dream, []memory.Action{{Op: "update", ID: r.AddedIDs[0], Content: "fact", Sources: []string{"2026-01-06"}}}, memory.ApplyOptions{}); err != nil {
+		t.Fatal(err)
+	}
+	want := "2026-01-02 2026-01-03 2026-01-04 2026-01-05 2026-01-06"
+	sources := func() string {
+		l, _ := s.Library(ctx)
+		return strings.Join(l[l.Resolve("profile")].Entries[0].Sources, " ")
+	}
+	if got := sources(); got != want {
+		t.Fatalf("update kept %s", got)
+	}
+	// Entries written before the bound existed are trimmed by maintenance.
+	if _, err = s.DB.Exec(`UPDATE memory_entry SET sources='["2026-01-01","2026-01-02","2026-01-03","2026-01-04","2026-01-05","2026-01-06"]'`); err != nil {
+		t.Fatal(err)
+	}
+	if changed, err := s.Repair(ctx); err != nil || !changed || sources() != want {
+		t.Fatalf("repair %v %v %s", changed, err, sources())
+	}
+	if changed, err := s.Repair(ctx); err != nil || changed {
+		t.Fatalf("repair not idempotent %v %v", changed, err)
+	}
+}
+func TestPromptRendering(t *testing.T) {
+	archived := "2026-01-09T00:00:00Z"
+	l := memory.Library{
+		{Topic: "Alpha", Kind: "people", Aliases: []string{"a, b", "c"}, Entries: []memory.Entry{{ID: 7, Content: "line one\nline two", Sources: []string{"2026-01-01", "2026-01-02"}, UpdatedBy: memory.Agent}}},
+		{Topic: "goal", Kind: "project", Archived: &archived, Entries: []memory.Entry{{ID: 8, Content: "done", UpdatedBy: memory.User}}},
+	}
+	want := "## Alpha (people) aliases: [\"a, b\",\"c\"]\n[7|2026-01-02|agent] line one line two\n## goal (project, archived)\n[8|-|user] done\n"
+	if got := l.Prompt(); got != want {
+		t.Fatalf("got %q", got)
+	}
+}

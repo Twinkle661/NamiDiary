@@ -9,7 +9,7 @@ import (
 	"github.com/Twinkle661/NamiDiary/internal/config"
 )
 
-func TestAuthHostOriginAndBody(t *testing.T) {
+func TestAuthAndBody(t *testing.T) {
 	c := config.Defaults()
 	c.App.APIKey = "secret"
 	next := http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
@@ -26,7 +26,7 @@ func TestAuthHostOriginAndBody(t *testing.T) {
 	for _, tc := range []struct {
 		path, host, origin, token string
 		want                      int
-	}{{"/healthz", "example.test", "", "", 200}, {"/memory/topics", "localhost", "", "", 401}, {"/mcp", "evil.test", "", "Bearer secret", 403}, {"/mcp", "localhost:8188", "https://evil.test", "Bearer secret", 403}, {"/mcp", "localhost:8188", "http://localhost:3000", "Bearer secret", 200}, {"/mcp", "[::1]:8188", "", "Bearer secret", 200}} {
+	}{{"/healthz", "example.test", "", "", 200}, {"/memory/topics", "localhost", "", "", 401}, {"/mcp", "localhost:8188", "", "", 401}, {"/mcp", "localhost:8188", "https://other.test", "Bearer wrong", 401}, {"/mcp", "namidiary:8188", "https://other.test", "Bearer secret", 200}} {
 		r := httptest.NewRequest("GET", tc.path, nil)
 		r.Host = tc.host
 		r.Header.Set("Origin", tc.origin)

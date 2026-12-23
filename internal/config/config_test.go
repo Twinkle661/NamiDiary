@@ -23,13 +23,12 @@ func TestLoadPrecedenceAndOverrides(t *testing.T) {
 	t.Setenv("NAMIDIARY_APP__PORT", "7200")
 	t.Setenv("NAMIDIARY_APP__API_KEY", "process-secret")
 	t.Setenv("NAMIDIARY_DIARY__PATCH_WINDOW", "90m")
-	t.Setenv("NAMIDIARY_MCP__ALLOWED_HOSTS", "example.test, localhost")
 	t.Setenv("NAMIDIARY_MEMORY__LLM__AGENTS__DREAM__TEMPERATURE", "0.7")
 	c, err := Load()
 	if err != nil {
 		t.Fatal(err)
 	}
-	if c.App.Port != 7200 || c.App.APIKey != "process-secret" || c.Diary.PatchWindow != 90*time.Minute || c.MCP.AllowedHosts[0] != "example.test" || *c.Memory.LLM.Agents.Dream.Temperature != 0.7 {
+	if c.App.Port != 7200 || c.App.APIKey != "process-secret" || c.Diary.PatchWindow != 90*time.Minute || *c.Memory.LLM.Agents.Dream.Temperature != 0.7 {
 		t.Fatalf("unexpected config: %s", c.Masked())
 	}
 	masked := c.Masked()

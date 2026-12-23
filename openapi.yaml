@@ -153,7 +153,6 @@ components:
                     enum:
                         - INVALID_REQUEST
                         - UNAUTHORIZED
-                        - FORBIDDEN_ORIGIN
                         - NOT_FOUND
                         - CONFLICT
                         - DATE_TOO_FAR_AHEAD
@@ -458,12 +457,6 @@ paths:
                             schema:
                                 $ref: '#/components/schemas/Error'
                     description: Missing or invalid bearer token.
-                "403":
-                    content:
-                        application/json:
-                            schema:
-                                $ref: '#/components/schemas/Error'
-                    description: MCP host or origin forbidden.
                 "404":
                     content:
                         application/json:
@@ -539,12 +532,6 @@ paths:
                             schema:
                                 $ref: '#/components/schemas/Error'
                     description: Missing or invalid bearer token.
-                "403":
-                    content:
-                        application/json:
-                            schema:
-                                $ref: '#/components/schemas/Error'
-                    description: MCP host or origin forbidden.
                 "404":
                     content:
                         application/json:
@@ -618,12 +605,6 @@ paths:
                             schema:
                                 $ref: '#/components/schemas/Error'
                     description: Missing or invalid bearer token.
-                "403":
-                    content:
-                        application/json:
-                            schema:
-                                $ref: '#/components/schemas/Error'
-                    description: MCP host or origin forbidden.
                 "404":
                     content:
                         application/json:
@@ -697,12 +678,6 @@ paths:
                             schema:
                                 $ref: '#/components/schemas/Error'
                     description: Missing or invalid bearer token.
-                "403":
-                    content:
-                        application/json:
-                            schema:
-                                $ref: '#/components/schemas/Error'
-                    description: MCP host or origin forbidden.
                 "404":
                     content:
                         application/json:
@@ -763,12 +738,6 @@ paths:
                             schema:
                                 $ref: '#/components/schemas/Error'
                     description: Missing or invalid bearer token.
-                "403":
-                    content:
-                        application/json:
-                            schema:
-                                $ref: '#/components/schemas/Error'
-                    description: MCP host or origin forbidden.
                 "404":
                     content:
                         application/json:
@@ -844,12 +813,6 @@ paths:
                             schema:
                                 $ref: '#/components/schemas/Error'
                     description: Missing or invalid bearer token.
-                "403":
-                    content:
-                        application/json:
-                            schema:
-                                $ref: '#/components/schemas/Error'
-                    description: MCP host or origin forbidden.
                 "404":
                     content:
                         application/json:
@@ -909,12 +872,6 @@ paths:
                             schema:
                                 $ref: '#/components/schemas/Error'
                     description: Missing or invalid bearer token.
-                "403":
-                    content:
-                        application/json:
-                            schema:
-                                $ref: '#/components/schemas/Error'
-                    description: MCP host or origin forbidden.
                 "404":
                     content:
                         application/json:
@@ -981,12 +938,6 @@ paths:
                             schema:
                                 $ref: '#/components/schemas/Error'
                     description: Missing or invalid bearer token.
-                "403":
-                    content:
-                        application/json:
-                            schema:
-                                $ref: '#/components/schemas/Error'
-                    description: MCP host or origin forbidden.
                 "404":
                     content:
                         application/json:
@@ -1086,12 +1037,6 @@ paths:
                             schema:
                                 $ref: '#/components/schemas/Error'
                     description: Missing or invalid bearer token.
-                "403":
-                    content:
-                        application/json:
-                            schema:
-                                $ref: '#/components/schemas/Error'
-                    description: MCP host or origin forbidden.
                 "404":
                     content:
                         application/json:
@@ -1166,12 +1111,6 @@ paths:
                             schema:
                                 $ref: '#/components/schemas/Error'
                     description: Missing or invalid bearer token.
-                "403":
-                    content:
-                        application/json:
-                            schema:
-                                $ref: '#/components/schemas/Error'
-                    description: MCP host or origin forbidden.
                 "404":
                     content:
                         application/json:
@@ -1267,12 +1206,6 @@ paths:
                             schema:
                                 $ref: '#/components/schemas/Error'
                     description: Missing or invalid bearer token.
-                "403":
-                    content:
-                        application/json:
-                            schema:
-                                $ref: '#/components/schemas/Error'
-                    description: MCP host or origin forbidden.
                 "404":
                     content:
                         application/json:
@@ -1338,12 +1271,6 @@ paths:
                             schema:
                                 $ref: '#/components/schemas/Error'
                     description: Missing or invalid bearer token.
-                "403":
-                    content:
-                        application/json:
-                            schema:
-                                $ref: '#/components/schemas/Error'
-                    description: MCP host or origin forbidden.
                 "404":
                     content:
                         application/json:
@@ -1410,12 +1337,6 @@ paths:
                             schema:
                                 $ref: '#/components/schemas/Error'
                     description: Missing or invalid bearer token.
-                "403":
-                    content:
-                        application/json:
-                            schema:
-                                $ref: '#/components/schemas/Error'
-                    description: MCP host or origin forbidden.
                 "404":
                     content:
                         application/json:
@@ -1487,12 +1408,6 @@ paths:
                             schema:
                                 $ref: '#/components/schemas/Error'
                     description: Missing or invalid bearer token.
-                "403":
-                    content:
-                        application/json:
-                            schema:
-                                $ref: '#/components/schemas/Error'
-                    description: MCP host or origin forbidden.
                 "404":
                     content:
                         application/json:
@@ -1562,12 +1477,6 @@ paths:
                             schema:
                                 $ref: '#/components/schemas/Error'
                     description: Missing or invalid bearer token.
-                "403":
-                    content:
-                        application/json:
-                            schema:
-                                $ref: '#/components/schemas/Error'
-                    description: MCP host or origin forbidden.
                 "404":
                     content:
                         application/json:
@@ -1635,12 +1544,6 @@ paths:
                             schema:
                                 $ref: '#/components/schemas/Error'
                     description: Missing or invalid bearer token.
-                "403":
-                    content:
-                        application/json:
-                            schema:
-                                $ref: '#/components/schemas/Error'
-                    description: MCP host or origin forbidden.
                 "404":
                     content:
                         application/json:
@@ -1700,12 +1603,6 @@ paths:
                             schema:
                                 $ref: '#/components/schemas/Error'
                     description: Missing or invalid bearer token.
-                "403":
-                    content:
-                        application/json:
-                            schema:
-                                $ref: '#/components/schemas/Error'
-                    description: MCP host or origin forbidden.
                 "404":
                     content:
                         application/json:
@@ -1772,12 +1669,6 @@ paths:
                             schema:
                                 $ref: '#/components/schemas/Error'
                     description: Missing or invalid bearer token.
-                "403":
-                    content:
-                        application/json:
-                            schema:
-                                $ref: '#/components/schemas/Error'
-                    description: MCP host or origin forbidden.
                 "404":
                     content:
                         application/json:
@@ -1845,12 +1736,6 @@ paths:
                             schema:
                                 $ref: '#/components/schemas/Error'
                     description: Missing or invalid bearer token.
-                "403":
-                    content:
-                        application/json:
-                            schema:
-                                $ref: '#/components/schemas/Error'
-                    description: MCP host or origin forbidden.
                 "404":
                     content:
                         application/json:
@@ -1916,12 +1801,6 @@ paths:
                             schema:
                                 $ref: '#/components/schemas/Error'
                     description: Missing or invalid bearer token.
-                "403":
-                    content:
-                        application/json:
-                            schema:
-                                $ref: '#/components/schemas/Error'
-                    description: MCP host or origin forbidden.
                 "404":
                     content:
                         application/json:
@@ -1987,12 +1866,6 @@ paths:
                             schema:
                                 $ref: '#/components/schemas/Error'
                     description: Missing or invalid bearer token.
-                "403":
-                    content:
-                        application/json:
-                            schema:
-                                $ref: '#/components/schemas/Error'
-                    description: MCP host or origin forbidden.
                 "404":
                     content:
                         application/json:
@@ -2064,12 +1937,6 @@ paths:
                             schema:
                                 $ref: '#/components/schemas/Error'
                     description: Missing or invalid bearer token.
-                "403":
-                    content:
-                        application/json:
-                            schema:
-                                $ref: '#/components/schemas/Error'
-                    description: MCP host or origin forbidden.
                 "404":
                     content:
                         application/json:
@@ -2135,12 +2002,6 @@ paths:
                             schema:
                                 $ref: '#/components/schemas/Error'
                     description: Missing or invalid bearer token.
-                "403":
-                    content:
-                        application/json:
-                            schema:
-                                $ref: '#/components/schemas/Error'
-                    description: MCP host or origin forbidden.
                 "404":
                     content:
                         application/json:

@@ -5,10 +5,6 @@ app:
   data_dir: ./data          # diary/, diary.db, dbStatus.json, memory.db, memory/
   timezone: UTC             # IANA name; used for date checks and "today" in prompts
 
-mcp:
-  allowed_hosts: [localhost, 127.0.0.1, "[::1]"]
-  allowed_origins: [localhost, 127.0.0.1, "[::1]"]
-
 diary:
   search_limit: 20          # default limit for /diary/search
   latest_max: 31            # upper bound for /diary/latest?recent
@@ -45,7 +41,7 @@ memory:
     self:       { max_entries: 20 }
     people:     { max_topics: 20, max_entries: 20 }
     area:       { max_topics: 15, max_entries: 20 }
-    project:    { max_topics: 7,  max_entries: 15 }
+    project:    { max_topics: 15, max_entries: 15 }
   dream:
     context_diaries: 3      # how many latest diaries (full text + front matter) the dream sees
   maintenance:
@@ -53,7 +49,7 @@ memory:
   backup:
     retention:
       policy: max_age       # pluggable; max_age is the only policy today
-      max_age: 168h         # 7 days
+      max_age: 720h         # 30 days
   llm:
     base_url: https://openrouter.ai/api/v1   # client calls {base_url}/chat/completions
     model: google/gemini-2.5-flash           # example only
