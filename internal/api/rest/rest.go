@@ -2,6 +2,7 @@ package rest
 
 import (
 	"fmt"
+	"io"
 	"net/http"
 	"strconv"
 
@@ -24,7 +25,7 @@ type API struct {
 	Backup *backup.Manager
 }
 
-var Routes = []string{"GET /healthz", "GET /diary/search", "GET /diary/latest", "GET /diary/{date}", "POST /diary/{date}", "POST /diary/patch", "POST /diary/similar", "POST /diary/normalize", "POST /diary/init", "GET /memory/topics", "GET /memory/entries", "POST /memory/entries", "PUT /memory/entries/{id}", "DELETE /memory/entries/{id}", "PATCH /memory/topics/{topic}", "POST /memory/topics/{topic}/archive", "POST /memory/normalize", "POST /memory/dream", "POST /memory/review", "POST /memory/init", "POST /memory/restore", "GET /memory/status", "GET /memory/snapshots", "GET /context/static", "POST /context/dynamic"}
+var Routes = []string{"GET /healthz", "GET /diary/search", "GET /diary/latest", "GET /diary/{date}", "POST /diary/{date}", "POST /diary/patch", "POST /diary/similar", "POST /diary/normalize", "POST /diary/init", "GET /memory/topics", "GET /memory/entries", "POST /memory/entries", "PUT /memory/entries/{id}", "DELETE /memory/entries/{id}", "PATCH /memory/topics/{topic}", "POST /memory/topics/{topic}/archive", "POST /memory/normalize", "POST /memory/dream", "POST /memory/review", "POST /memory/init", "POST /memory/restore", "GET /memory/export", "POST /memory/import", "GET /memory/status", "GET /memory/snapshots", "GET /context/static", "POST /context/dynamic"}
 
 func Number(r *http.Request, key string, def, lo, hi int) (int, error) {
 	raw, ok := r.URL.Query()[key]
@@ -40,6 +41,13 @@ func Number(r *http.Request, key string, def, lo, hi int) (int, error) {
 	}
 	return n, nil
 }
+
+// download is a handler result sent as a file instead of JSON.
+type download struct {
+	name, mime string
+	body       []byte
+}
+
 func Content(v any) map[string]any { return map[string]any{"content": v} }
 func Success() map[string]any      { return map[string]any{"status": "success", "message": "Completed."} }
 func (a *API) Register(mux *http.ServeMux) {
@@ -49,6 +57,13 @@ func (a *API) Register(mux *http.ServeMux) {
 			status, result, err := a.handle(route, r)
 			if err != nil {
 				httpx.Error(w, err, a.Config.App.Debug)
+				return
+			}
+			if f, ok := result.(download); ok {
+				w.Header().Set("Content-Type", f.mime)
+				w.Header().Set("Content-Disposition", `attachment; filename="`+f.name+`"`)
+				w.WriteHeader(status)
+				_, _ = w.Write(f.body)
 				return
 			}
 			httpx.JSON(w, status, result)
@@ -146,6 +161,20 @@ func (a *API) handle(route string, r *http.Request) (int, any, error) {
 	case "GET /memory/status":
 		s, err := a.Worker.Status(ctx)
 		return 200, Content(s), err
+	case "GET /memory/export":
+		l, err := a.Memory.Library(ctx)
+		if err != nil {
+			return 0, nil, err
+		}
+		b, err := backup.EncodeCSV(l)
+		return 200, download{"memory.csv", "text/csv; charset=utf-8", b}, err
+	case "POST /memory/import":
+		b, err := io.ReadAll(r.Body)
+		if err != nil {
+			return 0, nil, apperr.Invalid("Unable to read the file: " + err.Error())
+		}
+		result, err := a.Worker.Import(ctx, b)
+		return 200, Content(result), err
 	case "GET /memory/snapshots":
 		ss, err := a.Backup.List()
 		out := []string{}

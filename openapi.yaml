@@ -1703,6 +1703,103 @@ paths:
                                 const: "10"
                                 type: string
             summary: Enqueue maintenance
+    /memory/export:
+        get:
+            description: "REST only. One row per entry with columns topic, kind, aliases, archived, id, content, sources, updated, updated_by. UTF-8 with a byte order mark."
+            operationId: get_memory_export
+            responses:
+                "200":
+                    content:
+                        text/csv:
+                            schema:
+                                type: string
+                    description: Success
+                "401":
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/components/schemas/Error'
+                    description: Missing or invalid bearer token.
+                "500":
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/components/schemas/Error'
+                    description: Internal, diary parse or embedding configuration error.
+            summary: Export the memory library as a CSV table
+    /memory/import:
+        post:
+            description: REST only. Replaces the whole library with an edited export. Nothing is written unless every row is valid; problems are listed by row in details.rows. Blank id, updated and updated_by are filled in.
+            operationId: post_memory_import
+            requestBody:
+                content:
+                    text/csv:
+                        schema:
+                            type: string
+                required: true
+            responses:
+                "200":
+                    content:
+                        application/json:
+                            schema:
+                                additionalProperties: false
+                                properties:
+                                    content:
+                                        additionalProperties: false
+                                        properties:
+                                            added:
+                                                type: integer
+                                            changed:
+                                                type: integer
+                                            entries:
+                                                type: integer
+                                            removed:
+                                                type: integer
+                                            snapshot:
+                                                description: The library as it was before the import.
+                                                type: string
+                                        required:
+                                            - entries
+                                            - added
+                                            - changed
+                                            - removed
+                                            - snapshot
+                                        type: object
+                                required:
+                                    - content
+                                type: object
+                    description: Success
+                "400":
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/components/schemas/Error'
+                    description: Invalid request, length, core-topic or future-date constraint.
+                "401":
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/components/schemas/Error'
+                    description: Missing or invalid bearer token.
+                "500":
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/components/schemas/Error'
+                    description: Internal, diary parse or embedding configuration error.
+                "503":
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/components/schemas/Error'
+                    description: 'Busy: retry after 10 seconds.'
+                    headers:
+                        Retry-After:
+                            description: Retry delay in seconds.
+                            schema:
+                                const: "10"
+                                type: string
+            summary: Replace the memory library from a CSV table
     /memory/restore:
         post:
             description: REST only. Send {} for newest. CSV validation and replacement run in the worker. Poll status for asynchronous failure.

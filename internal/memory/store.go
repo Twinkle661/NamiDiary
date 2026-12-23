@@ -372,6 +372,13 @@ func (s *Store) apply(lib *Library, src Source, a Action, o ApplyOptions, next *
 	*lib = l
 	return nil
 }
+
+// LastID is the highest entry id ever issued.
+func (s *Store) LastID(ctx context.Context) (int64, error) {
+	var id int64
+	err := s.DB.QueryRowContext(ctx, "SELECT max(coalesce((SELECT seq FROM sqlite_sequence WHERE name='memory_entry'),0),coalesce((SELECT max(id) FROM memory_entry),0))").Scan(&id)
+	return id, err
+}
 func (s *Store) Meta(ctx context.Context, key string) string {
 	var value string
 	_ = s.DB.QueryRowContext(ctx, "SELECT value FROM memory_meta WHERE key=?", key).Scan(&value)

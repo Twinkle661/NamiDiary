@@ -171,6 +171,24 @@ func TestFullServer(t *testing.T) {
 			t.Errorf("%s: %d %s", tc.path, status, body)
 		}
 	}
+	status, table := request("GET", "/memory/export", "", true)
+	if status != 200 || !strings.Contains(table, "A durable memory") {
+		t.Fatalf("export %d %s", status, table)
+	}
+	status, body = request("POST", "/memory/import", table+"preference,,,,,Imported by hand\n", true)
+	if status != 200 || !strings.Contains(body, `"added":1`) || !strings.Contains(body, `"removed":0`) {
+		t.Fatalf("import %d %s", status, body)
+	}
+	if status, body = request("GET", "/memory/entries?topic=preference", "", true); !strings.Contains(body, "Imported by hand") {
+		t.Fatalf("imported entry missing: %d %s", status, body)
+	}
+	if status, body = request("POST", "/memory/import", "topic,content\nnobody,x\n", true); status != 400 || !strings.Contains(body, "Row 2") {
+		t.Fatalf("bad import %d %s", status, body)
+	}
+	if status, _ = request("GET", "/memory/export", "", false); status != 401 {
+		t.Fatal("export without auth")
+	}
+	waitIdle()
 	// Inspect the actual SDK registry and call a tool over an in-memory MCP transport.
 	st, ct := sdk.NewInMemoryTransports()
 	ss, err := server.Connect(context.Background(), st, nil)
@@ -192,7 +210,7 @@ func TestFullServer(t *testing.T) {
 		t.Fatalf("tools %d", len(listed.Tools))
 	}
 	for _, tool := range listed.Tools {
-		if strings.Contains(tool.Name, "init") || strings.Contains(tool.Name, "restore") || strings.Contains(tool.Name, "snapshots") || strings.Contains(tool.Name, "dream") || strings.Contains(tool.Name, "review") {
+		if strings.Contains(tool.Name, "init") || strings.Contains(tool.Name, "restore") || strings.Contains(tool.Name, "snapshots") || strings.Contains(tool.Name, "dream") || strings.Contains(tool.Name, "review") || strings.Contains(tool.Name, "import") {
 			t.Fatal("destructive maintenance exposed")
 		}
 	}
@@ -201,7 +219,7 @@ func TestFullServer(t *testing.T) {
 		t.Fatalf("MCP write %v %+v", err, out)
 	}
 	lib, _ := m.Library(context.Background())
-	if lib[lib.Resolve("preference")].Entries[0].UpdatedBy != memory.Agent {
+	if es := lib[lib.Resolve("preference")].Entries; es[len(es)-1].UpdatedBy != memory.Agent {
 		t.Fatal("MCP provenance")
 	}
 	out, err = cs.CallTool(context.Background(), &sdk.CallToolParams{Name: "memory_get_entries", Arguments: map[string]any{"topics": []string{"preference"}}})

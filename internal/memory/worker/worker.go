@@ -136,40 +136,63 @@ func (w *Worker) RequestDream(date string) error {
 	w.mu.Unlock()
 	return nil
 }
-func (w *Worker) Apply(ctx context.Context, src memory.Source, a []memory.Action) (memory.BatchResult, error) {
+
+// exclusive runs fn while no job is running; callers get a busy error otherwise.
+func (w *Worker) exclusive(fn func() error) error {
 	if !w.gate.TryLock() {
-		return memory.BatchResult{}, apperr.Busy("MEMORY")
+		return apperr.Busy("MEMORY")
 	}
 	defer func() { w.gate.Unlock(); w.signal() }()
 	w.mu.Lock()
 	stopped := w.stopped
 	w.mu.Unlock()
 	if stopped {
-		return memory.BatchResult{}, apperr.Busy("MEMORY")
+		return apperr.Busy("MEMORY")
 	}
-	result, err := w.Store.Apply(ctx, src, a, memory.ApplyOptions{})
+	return fn()
+}
+
+// queueMaintenance schedules maintenance if an external change calls for it.
+func (w *Worker) queueMaintenance(ctx context.Context) error {
+	l, err := w.Store.Library(ctx)
 	if err != nil {
-		return result, err
+		return err
 	}
-	if result.Changed {
+	need := len(memory.Violations(l, w.Store.Config.Limits)) > 0
+	for _, t := range l {
+		need = need || t.Archived != nil
+	}
+	if need {
+		w.mu.Lock()
+		w.pendingMaintenance = true
+		w.mu.Unlock()
+	}
+	return nil
+}
+func (w *Worker) Apply(ctx context.Context, src memory.Source, a []memory.Action) (memory.BatchResult, error) {
+	var result memory.BatchResult
+	err := w.exclusive(func() (err error) {
+		if result, err = w.Store.Apply(ctx, src, a, memory.ApplyOptions{}); err != nil || !result.Changed {
+			return err
+		}
 		if _, err = w.Backup.Snapshot(ctx); err != nil {
-			return result, err
+			return err
 		}
-		l, err := w.Store.Library(ctx)
-		if err != nil {
-			return result, err
+		return w.queueMaintenance(ctx)
+	})
+	return result, err
+}
+
+// Import replaces the library with an edited CSV table.
+func (w *Worker) Import(ctx context.Context, raw []byte) (backup.ImportResult, error) {
+	var result backup.ImportResult
+	err := w.exclusive(func() (err error) {
+		if result, err = w.Backup.Import(ctx, raw); err != nil {
+			return err
 		}
-		need := len(memory.Violations(l, w.Store.Config.Limits)) > 0
-		for _, t := range l {
-			need = need || t.Archived != nil
-		}
-		if need {
-			w.mu.Lock()
-			w.pendingMaintenance = true
-			w.mu.Unlock()
-		}
-	}
-	return result, nil
+		return w.queueMaintenance(ctx)
+	})
+	return result, err
 }
 func (w *Worker) progress(step string, attempt int) {
 	w.mu.Lock()
