@@ -23,13 +23,13 @@ Most agent memory works turn by turn: it pulls "facts" out of every message and 
 
 ⇅ **Events stay in the diary; facts go to memory.** "Today we talked about her supervisor" belongs in the diary. "Her supervisor is Dr. K" belongs in memory. Keeping the two layers apart keeps memory short, standalone and free of timestamps that go stale.
 
-☾ **Dreaming, not per-turn extraction.** Memory updates once, after a new diary entry is written, not after every message. The dream agent sees the newest entry (with a few earlier ones for context) and the current library, and returns one atomic batch of edits.
+☾ **Dreaming, not per-turn extraction.** Memory updates once, after a new diary entry is written, not after every message. The dream agent sees the newest entry (with the two before it in full and a week of one-line summaries for context) and the current library, and returns one atomic batch of edits.
 
-❦ **Memory is bounded, so it has to forget.** Each fact is a single short entry (200 characters by default), and every kind of topic has caps. When a topic overflows, a compaction pass merges and drops entries until it is comfortably under its limit. When a project ends, it is distilled into one or two lasting facts about the relevant area and then removed.
+❦ **Memory is bounded, so it has to forget.** Each fact is a single short entry (200 characters by default), and every kind of topic has caps. When a topic overflows, a compaction pass merges and drops entries until it is comfortably under its limit. When a project ends, whatever still matters is distilled into one or two lasting facts elsewhere, and the project is removed.
 
 ◎ **It is the agent's memory, not a user profile.** Memory is built from what the agent wrote, from the agent's point of view, including an evolving `self` topic for its own identity and principles. We accept the occasional misreading that comes with that as the price of authenticity.
 
-※ **Provenance and authority.** Every fact cites the diary dates it came from and records who last wrote it: `user`, `agent`, or `dream`. Automatic passes revise their own entries freely. They handle what the user or the agent wrote on purpose more carefully: they merge it, rewrite it or retire it only when a diary contradicts or supersedes it, or when it duplicates another entry, never just to save space.
+※ **Provenance.** Every fact cites the diary dates it came from and records who last changed it: `user`, `agent`, or `dream`. Cited dates are checked against the diaries the model was actually shown, so it cannot invent a source. All entries are judged alike, whoever wrote them, with one exception: a correction written by the user or the agent is not undone by a diary from the same day or earlier.
 
 ## ✦ How it works
 
@@ -127,11 +127,11 @@ Then connect the MCP server at `http://localhost:8188/mcp` (same bearer token) a
 | Kind | Topics | What goes there |
 |---|---|---|
 | `core` | exactly `profile`, `preference`, `self` | Who the user is · the user's tastes, habits and agent–user agreements · the agent's own identity and principles. Always injected, never deleted. |
-| `people` | one per person | Facts about someone other than the agent and the user. Other names go in aliases. |
-| `area` | open-ended | Ongoing domains of life with no end point, such as a career, a field or a hobby. |
-| `project` | finite | Something with a goal and an end. When it finishes, it is archived and distilled into areas. |
+| `people` | one per person | Facts involving someone other than the agent and the user, including the user's relationship with them. Other names go in aliases. |
+| `area` | open-ended | Domains the user is committed to and keeps investing in, such as a career, a degree or a serious craft. Mere tastes go in `preference`. |
+| `project` | finite | Anything with a goal or an end, from a dissertation to holiday plans. When it is over, it is archived, and anything worth keeping moves to the topic it concerns. |
 
-Every entry is one standalone fact with absolute dates, sources (diary dates) and an `updated_by`. The default caps are listed in [docs/configuration.md](docs/configuration.md). The dream, archive and compact prompts are embedded in the binary and can be overridden one file at a time.
+Every entry is one standalone fact with sources (diary dates) and an `updated_by`. The default caps are listed in [docs/configuration.md](docs/configuration.md). The dream, archive and compact prompts are embedded in the binary and can be overridden one file at a time.
 
 ## ✦ Quick start
 

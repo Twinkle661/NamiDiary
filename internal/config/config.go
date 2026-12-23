@@ -103,7 +103,8 @@ type Memory struct {
 	} `yaml:"names"`
 	Limits Limits `yaml:"limits"`
 	Dream  struct {
-		ContextDiaries int `yaml:"context_diaries"`
+		ContextDiaries   int `yaml:"context_diaries"`
+		ContextSummaries int `yaml:"context_summaries"`
 	} `yaml:"dream"`
 	Maintenance struct {
 		Interval time.Duration `yaml:"interval"`
@@ -139,6 +140,7 @@ func Defaults() Config {
 	c.Memory.EntryMaxChars = 200
 	c.Memory.Limits = Limits{Profile: Limit{MaxEntries: 30}, Preference: Limit{MaxEntries: 30}, Self: Limit{MaxEntries: 20}, People: Limit{20, 20}, Area: Limit{15, 20}, Project: Limit{15, 15}}
 	c.Memory.Dream.ContextDiaries = 3
+	c.Memory.Dream.ContextSummaries = 7
 	c.Memory.Backup.Retention = Retention{"max_age", 720 * time.Hour}
 	c.Memory.LLM = LLM{BaseURL: "https://openrouter.ai/api/v1", Model: "google/gemini-2.5-flash", Temperature: 0.2, MaxTokens: 8192, Timeout: 180 * time.Second, JSONMode: true, MaxAttempts: 3}
 	return c
@@ -287,6 +289,7 @@ func (c Config) Validate() []string {
 	for k, v := range map[string]time.Duration{"diary.patch_window": c.Diary.PatchWindow, "diary.future_window": c.Diary.FutureWindow, "diary.embedding.timeout": c.Diary.Embedding.Timeout, "memory.llm.timeout": c.Memory.LLM.Timeout, "memory.backup.retention.max_age": c.Memory.Backup.Retention.MaxAge} {
 		check(v > 0, k+" must be positive")
 	}
+	check(c.Memory.Dream.ContextSummaries >= 0, "memory.dream.context_summaries must be nonnegative")
 	check(c.Memory.Maintenance.Interval >= 0, "memory.maintenance.interval must be nonnegative")
 	check(c.Memory.Backup.Retention.Policy == "max_age", "unsupported retention policy")
 	for k, v := range map[string]string{"diary.embedding.base_url": c.Diary.Embedding.BaseURL, "memory.llm.base_url": c.Memory.LLM.BaseURL} {

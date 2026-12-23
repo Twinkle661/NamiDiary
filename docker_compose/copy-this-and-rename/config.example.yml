@@ -44,6 +44,7 @@ memory:
     project:    { max_topics: 15, max_entries: 15 }
   dream:
     context_diaries: 3      # how many latest diaries (full text + front matter) the dream sees
+    context_summaries: 7    # how many diaries before those it sees as one-line summaries; 0 disables
   maintenance:
     interval: 0s            # periodic normalize; 0 disables the timer
   backup:

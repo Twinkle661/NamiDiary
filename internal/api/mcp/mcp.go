@@ -110,7 +110,7 @@ func New(a *rest.API, version string) (*sdk.Server, http.Handler) {
 			readOnly = true
 		}
 		if strings.HasPrefix(name, "memory_") {
-			description += fmt.Sprintf("\nEntries are short facts, at most %d Unicode characters.\ncore: fixed profile (who the user is), preference (the user's tastes, habits and agreements) and self (the agent's own identity and principles).\npeople: a specific other person.\narea: an ongoing domain without an end date.\nproject: a goal with an endpoint.", a.Config.Memory.EntryMaxChars)
+			description += fmt.Sprintf("\nEntries are short facts, at most %d Unicode characters.\ncore: fixed profile (who the user is), preference (the user's tastes, habits and agreements) and self (the agent's own identity and principles).\npeople: a specific other person, including the user's relationship with them.\narea: a domain the user is committed to and keeps investing in, not a mere taste.\nproject: anything with a goal or an end, however small.", a.Config.Memory.EntryMaxChars)
 		}
 		description += " A busy error means retry in a moment."
 		props := map[string]any{}

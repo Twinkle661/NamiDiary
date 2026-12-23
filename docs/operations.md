@@ -28,11 +28,11 @@ Snapshot I/O failures are surfaced after the committed memory change; the SQL co
 ## Memory model and concurrency
 
 - **core:** fixed `profile` (who the user is), `preference` (the user's tastes, habits, how they want to be treated, and agent–user agreements) and `self` (the agent's own identity, self-understanding and principles); never deleted.
-- **people:** one topic per other person.
-- **area:** ongoing domain with no endpoint.
-- **project:** a finite goal; completion marks it for distillation into area topics.
+- **people:** one topic per other person, holding every fact that involves them.
+- **area:** a domain the user is committed to, with no endpoint.
+- **project:** anything with a goal or an end; completion or a passed end date archives it. Whatever still matters moves to the topics it concerns, and the project is deleted.
 
-Topic names and aliases are trimmed, limited to 64 characters, and globally unique ignoring case. Topics allow up to ten aliases. A fact's sources are sorted unique diary dates; only the newest five are kept, and longer lists are trimmed by the next maintenance pass. New-topic caps are hard errors; per-topic entry caps are soft and enqueue maintenance. REST writes use `updated_by=user`, MCP uses `agent`, and every internal LLM uses `dream`.
+Topic names and aliases are trimmed, limited to 64 characters, and globally unique ignoring case. Topics allow up to ten aliases. A fact's sources are sorted unique diary dates; only the newest five are kept, and longer lists are trimmed by the next maintenance pass. Internal agents may cite only diary dates present in their input or already in the library, and entries added by a dream must cite at least one; a batch that breaks this is rejected and retried like any invalid batch. New-topic caps are hard errors; per-topic entry caps are soft and enqueue maintenance. REST writes use `updated_by=user`, MCP uses `agent`, and every internal LLM uses `dream`.
 
 One goroutine runs all memory jobs. External memory mutations and job requests fail fast when a job owns the write lock. Reads remain available through WAL snapshots. Dreams coalesce into at most one pending request. Every LLM action batch is atomic, including archive/compact restrictions and their post-checks. Invalid batches are retried with feedback; archive failures do not prevent subsequent maintenance steps. Init stops at the first failed replay pass and preserves earlier commits. Shutdown cancels background provider requests and uncommitted transactions.
 

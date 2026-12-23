@@ -3,6 +3,9 @@ package agents_test
 import (
 	"context"
 	"errors"
+	"fmt"
+	"os"
+	"path/filepath"
 	"strings"
 	"testing"
 	"time"
@@ -48,7 +51,7 @@ func TestParseStrict(t *testing.T) {
 }
 func TestRetryAndAtomicity(t *testing.T) {
 	s, c := testutil.Store(t)
-	client := &fakeLLM{Replies: []string{`{"actions":[{"op":"add","topic":"profile","content":"must roll back"},{"op":"drop","id":999}]}`, `{"actions":[{"op":"add","topic":"profile","content":"corrected"}]}`}}
+	client := &fakeLLM{Replies: []string{`{"actions":[{"op":"add","topic":"profile","content":"must roll back","sources":["2026-01-01"]},{"op":"drop","id":999}]}`, `{"actions":[{"op":"add","topic":"profile","content":"corrected","sources":["2026-01-01"]}]}`}}
 	r := agents.Runner{Store: s, Diary: diaryReader{}, Client: client, Config: c.Memory, Location: time.UTC}
 	if err := r.Run(context.Background(), "dream", nil, ""); err != nil {
 		t.Fatal(err)
@@ -78,7 +81,7 @@ func TestArchiveAndCompactPostchecks(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	client := &fakeLLM{Replies: []string{`{"actions":[{"op":"add","topic":"profile","content":"forbidden"}]}`, `{"actions":[{"op":"add","topic":"study","kind":"area","content":"Outcome"}]}`}}
+	client := &fakeLLM{Replies: []string{`{"actions":[{"op":"add","topic":"other goal","kind":"project","content":"forbidden"}]}`, `{"actions":[{"op":"add","topic":"study","kind":"area","content":"Outcome"}]}`}}
 	r := agents.Runner{Store: s, Diary: diaryReader{}, Client: client, Config: c.Memory, Location: time.UTC}
 	if err = r.Run(ctx, "archive", nil, "goal"); err != nil {
 		t.Fatal(err)
@@ -105,5 +108,123 @@ func TestArchiveAndCompactPostchecks(t *testing.T) {
 	after, _ := s.Library(ctx)
 	if len(after[after.Resolve("profile")].Entries) != len(before[before.Resolve("profile")].Entries) {
 		t.Fatal("failed compact mutated state")
+	}
+}
+
+type manyDiaries struct{ queries []diary.LatestQuery }
+
+func (d *manyDiaries) Latest(_ context.Context, q diary.LatestQuery) ([]diary.Entry, error) {
+	d.queries = append(d.queries, q)
+	out := []diary.Entry{}
+	for day := 20 - min(q.N, 20) + 1; day <= 20; day++ {
+		date := fmt.Sprintf("2026-01-%02d", day)
+		out = append(out, diary.Entry{Date: date, Summary: "summary " + date, Body: "body " + date})
+	}
+	return out, nil
+}
+func TestDreamContextWindow(t *testing.T) {
+	s, c := testutil.Store(t)
+	d := &manyDiaries{}
+	client := &fakeLLM{Replies: []string{`{"actions":[]}`}}
+	r := agents.Runner{Store: s, Diary: d, Client: client, Config: c.Memory, Location: time.UTC}
+	if err := r.Run(context.Background(), "dream", nil, ""); err != nil {
+		t.Fatal(err)
+	}
+	input := client.Messages[0][1].Content
+	summaries, full, ok := strings.Cut(input, "</earlier_summaries>")
+	if !ok || d.queries[0].N != 10 {
+		t.Fatalf("window %+v %s", d.queries, input)
+	}
+	if strings.Count(summaries, "summary 2026-") != 7 || strings.Contains(summaries, "body ") || !strings.Contains(summaries, "2026-01-11-[]summary") {
+		t.Fatalf("summaries %s", summaries)
+	}
+	if strings.Count(full, "<diary date=") != 3 || !strings.Contains(full, "body 2026-01-18") || !strings.Contains(full, "body 2026-01-20") {
+		t.Fatalf("full diaries %s", full)
+	}
+	r.Config.Dream.ContextSummaries = 0
+	if err := r.Run(context.Background(), "dream", nil, ""); err != nil {
+		t.Fatal(err)
+	}
+	if strings.Contains(client.Messages[1][1].Content, "earlier_summaries") {
+		t.Fatal("summaries not disabled")
+	}
+}
+func TestDreamSourcesMustComeFromInput(t *testing.T) {
+	s, c := testutil.Store(t)
+	ctx := context.Background()
+	if _, err := s.Apply(ctx, memory.User, []memory.Action{{Op: "add", Topic: "profile", Content: "old fact", Sources: []string{"2025-06-01"}}}, memory.ApplyOptions{}); err != nil {
+		t.Fatal(err)
+	}
+	client := &fakeLLM{Replies: []string{
+		`{"actions":[{"op":"add","topic":"preference","content":"invented","sources":["1999-01-01"]}]}`,
+		`{"actions":[{"op":"add","topic":"preference","content":"unsourced"}]}`,
+		`{"actions":[{"op":"add","topic":"preference","content":"merged","sources":["2025-06-01","2026-01-11"]},{"op":"update","id":1,"content":"old fact, reworded"}]}`,
+	}}
+	r := agents.Runner{Store: s, Diary: &manyDiaries{}, Client: client, Config: c.Memory, Location: time.UTC}
+	if err := r.Run(ctx, "dream", nil, ""); err != nil {
+		t.Fatal(err)
+	}
+	if len(client.Messages) != 3 || !strings.Contains(client.Messages[1][3].Content, "1999-01-01") || !strings.Contains(client.Messages[2][3].Content, "at least one source") {
+		t.Fatalf("feedback %+v", client.Messages)
+	}
+	l, _ := s.Library(ctx)
+	if es := l[l.Resolve("preference")].Entries; len(es) != 1 || es[0].Content != "merged" {
+		t.Fatalf("entries %+v", es)
+	}
+}
+func TestArchiveSeesAndWritesEverythingButOtherProjects(t *testing.T) {
+	s, c := testutil.Store(t)
+	ctx := context.Background()
+	_, err := s.Apply(ctx, memory.User, []memory.Action{
+		{Op: "add", Topic: "goal", Kind: "project", Content: "Finished"},
+		{Op: "add", Topic: "running", Kind: "project", Content: "unrelated project"},
+		{Op: "add", Topic: "Robin", Kind: "people", Content: "A friend"},
+		{Op: "archive_project", Topic: "goal"}}, memory.ApplyOptions{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	client := &fakeLLM{Replies: []string{`{"actions":[{"op":"add","topic":"Robin","content":"Lives by the sea"},{"op":"add","topic":"profile","content":"Moved"}]}`}}
+	r := agents.Runner{Store: s, Diary: diaryReader{}, Client: client, Config: c.Memory, Location: time.UTC}
+	if err = r.Run(ctx, "archive", nil, "goal"); err != nil {
+		t.Fatal(err)
+	}
+	input := client.Messages[0][1].Content
+	if !strings.Contains(input, "## Robin (people)") || strings.Contains(input, "unrelated project") {
+		t.Fatalf("archive input %s", input)
+	}
+	l, _ := s.Library(ctx)
+	if l.Resolve("goal") >= 0 || len(l[l.Resolve("Robin")].Entries) != 2 || len(l[l.Resolve("profile")].Entries) != 1 {
+		t.Fatalf("archive result %+v", l)
+	}
+}
+func TestPromptsRender(t *testing.T) {
+	s, c := testutil.Store(t)
+	c.Memory.Names.Agent, c.Memory.Names.User, c.Memory.Language = "Quill", "Morgan", "Welsh"
+	client := &fakeLLM{Replies: []string{`{"actions":[]}`}}
+	r := agents.Runner{Store: s, Diary: diaryReader{}, Client: client, Config: c.Memory, Location: time.UTC}
+	for _, agent := range []string{"dream", "compact"} {
+		if err := r.Run(context.Background(), agent, nil, ""); err != nil {
+			t.Fatal(err)
+		}
+	}
+	for _, m := range client.Messages {
+		if p := m[0].Content; strings.Contains(p, "{{") || strings.Contains(p, "<no value>") || !strings.Contains(p, "Where a fact goes") || !strings.Contains(p, "who Morgan is") || !strings.Contains(p, "who Quill is") || !strings.Contains(p, "in Welsh") || !strings.Contains(p, "at most 200 characters") {
+			t.Fatalf("prompt %s", p)
+		}
+	}
+}
+
+// A template that forgets to pass its data must fail instead of silently
+// telling the model about "<no value>".
+func TestPromptWithoutDataFails(t *testing.T) {
+	s, c := testutil.Store(t)
+	c.Memory.PromptsDir = t.TempDir()
+	if err := os.WriteFile(filepath.Join(c.Memory.PromptsDir, "dream.md"), []byte(`{{template "shared_rules"}}`), 0600); err != nil {
+		t.Fatal(err)
+	}
+	client := &fakeLLM{Replies: []string{`{"actions":[]}`}}
+	r := agents.Runner{Store: s, Diary: diaryReader{}, Client: client, Config: c.Memory, Location: time.UTC}
+	if err := r.Run(context.Background(), "dream", nil, ""); err == nil || len(client.Messages) != 0 {
+		t.Fatalf("incomplete prompt was sent: %v", err)
 	}
 }

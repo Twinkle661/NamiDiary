@@ -88,7 +88,7 @@ func (r *Runner) prompt(agent, today string) (string, error) {
 	if err != nil {
 		return "", err
 	}
-	t, err := template.New(agent).Parse(main)
+	t, err := template.New(agent).Option("missingkey=error").Parse(main)
 	if err != nil {
 		return "", err
 	}
@@ -111,8 +111,8 @@ func section(tag string, v any) string {
 	b, _ := json.Marshal(v)
 	return "<" + tag + ">" + string(b) + "</" + tag + ">\n"
 }
-func librarySection(l memory.Library) string {
-	return "<memory_library>\n" + l.Prompt() + "</memory_library>\n"
+func (r *Runner) librarySection(l memory.Library) string {
+	return "<memory_library>\n" + l.Prompt(r.Location) + "</memory_library>\n"
 }
 func (r *Runner) Run(ctx context.Context, agent string, until *string, project string) error {
 	lib, err := r.Store.Library(ctx)
@@ -132,15 +132,29 @@ func (r *Runner) Run(ctx context.Context, agent string, until *string, project s
 	_ = json.Unmarshal(limitJSON, &limits)
 	limits["entry_max_chars"] = r.Config.EntryMaxChars
 	data := "<today>" + today + "</today>\n" + section("limits", limits) + section("counts", lib.Counts())
-	opts := memory.ApplyOptions{}
+	opts := memory.ApplyOptions{AllowedSources: lib.SourceDates()}
 	opts.AllowedOps = map[string]bool{"add": true, "update": true, "drop": true, "set_topic": true, "archive_project": true}
 	switch agent {
 	case "dream":
-		es, err := r.Diary.Latest(ctx, diary.LatestQuery{N: r.Config.Dream.ContextDiaries, Until: until})
+		full := r.Config.Dream.ContextDiaries
+		es, err := r.Diary.Latest(ctx, diary.LatestQuery{N: full + r.Config.Dream.ContextSummaries, Until: until})
 		if err != nil {
 			return err
 		}
-		data += librarySection(lib) + "<diaries>\n"
+		opts.RequireSources = true
+		for _, e := range es {
+			opts.AllowedSources[e.Date] = true
+		}
+		data += r.librarySection(lib)
+		if n := len(es) - full; n > 0 {
+			data += "<earlier_summaries>\n"
+			for _, e := range es[:n] {
+				data += e.Compact() + "\n"
+			}
+			data += "</earlier_summaries>\n"
+			es = es[n:]
+		}
+		data += "<diaries>\n"
 		for _, e := range es {
 			data += "<diary date=\"" + e.Date + "\">\n" + e.Markdown() + "</diary>\n"
 		}
@@ -148,13 +162,13 @@ func (r *Runner) Run(ctx context.Context, agent string, until *string, project s
 	case "archive":
 		subset := memory.Library{}
 		for _, t := range lib {
-			if t.Kind == "area" || t.Topic == project {
+			if t.Kind != "project" || t.Topic == project {
 				subset = append(subset, t)
 			}
 		}
-		data += librarySection(subset)
+		data += r.librarySection(subset)
 		opts.AllowedOps = map[string]bool{"add": true, "update": true}
-		opts.AllowedKindsForWrite = map[string]bool{"area": true}
+		opts.AllowedKindsForWrite = map[string]bool{"core": true, "people": true, "area": true}
 		opts.PostCheck = func(l *memory.Library) error {
 			i := l.Resolve(project)
 			if i < 0 || (*l)[i].Kind != "project" || (*l)[i].Archived == nil {
@@ -164,7 +178,7 @@ func (r *Runner) Run(ctx context.Context, agent string, until *string, project s
 			return nil
 		}
 	case "compact":
-		data += librarySection(lib) + section("violations", memory.Violations(lib, r.Config.Limits))
+		data += r.librarySection(lib) + section("violations", memory.Violations(lib, r.Config.Limits))
 		delete(opts.AllowedOps, "archive_project")
 		opts.PostCheck = func(l *memory.Library) error {
 			v := memory.Violations(*l, r.Config.Limits)
