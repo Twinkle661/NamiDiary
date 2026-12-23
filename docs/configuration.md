@@ -55,7 +55,7 @@ Every scalar has a `NAMIDIARY_` environment name using double underscores betwee
 | `memory.llm.model` | `google/gemini-2.5-flash` | `NAMIDIARY_MEMORY__LLM__MODEL` |
 | `memory.llm.api_key` | `required secret` | `NAMIDIARY_MEMORY__LLM__API_KEY` |
 | `memory.llm.temperature` | `0.2` | `NAMIDIARY_MEMORY__LLM__TEMPERATURE` |
-| `memory.llm.max_tokens` | `8192` | `NAMIDIARY_MEMORY__LLM__MAX_TOKENS` |
+| `memory.llm.max_tokens` | `32768` | `NAMIDIARY_MEMORY__LLM__MAX_TOKENS` |
 | `memory.llm.timeout` | `3m0s` | `NAMIDIARY_MEMORY__LLM__TIMEOUT` |
 | `memory.llm.json_mode` | `true` | `NAMIDIARY_MEMORY__LLM__JSON_MODE` |
 | `memory.llm.max_attempts` | `3` | `NAMIDIARY_MEMORY__LLM__MAX_ATTEMPTS` |

@@ -189,6 +189,26 @@ components:
         Job:
             additionalProperties: false
             properties:
+                dropped:
+                    description: Entries the internal agents deleted in this job, with their reasons.
+                    items:
+                        additionalProperties: false
+                        properties:
+                            content:
+                                type: string
+                            id:
+                                type: integer
+                            reason:
+                                type: string
+                            topic:
+                                type: string
+                        required:
+                            - id
+                            - topic
+                            - content
+                            - reason
+                        type: object
+                    type: array
                 attempt:
                     type: integer
                 date:

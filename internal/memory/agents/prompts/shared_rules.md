@@ -30,6 +30,16 @@ Take the first line that fits, and store the fact only once:
 - Record only what the diaries state or clearly imply. Do not invent, speculate, or infer diagnoses or hidden motives.
 - A taste or habit is worth recording only if it is distinctive or changes what {{.AgentName}} should do. If the sentence would be true of a great many people ("likes coffee"), leave it out. "Peels an orange in one unbroken strip" is distinctive; "does not eat shellfish" changes what to do. Record the concrete behaviour, never a broader trait inferred from it.
 
+## Before dropping an entry
+
+Dropping is the last resort. Ask first:
+
+- Is it still ahead or unresolved? Compare the date of the thing itself with <today>, not the date it was agreed or written down. A plan for today or later, a result being waited for, or a matter still being dealt with is not over: keep it in a project.
+- Does it contain something lasting among the passing detail, such as a way of working, a decision, or a judgement that shapes what comes next? Update it to keep that part.
+- Is it only in the wrong topic? Move it.
+
+If you are unsure, keep it. Every drop needs a "reason": a few words saying why nothing in the entry is worth keeping, or which entry it was merged into.
+
 ## How to write entries
 
 - The diaries are written by {{.AgentName}} in the first person: "I" and "me" mean {{.AgentName}}. In entries, always use names ({{.AgentName}}, {{.UserName}}, or the person's name), never first- or second-person pronouns.
@@ -70,7 +80,7 @@ Action shapes:
   {"op":"add","topic":"…","kind":"people|area|project","content":"…","sources":["yyyy-MM-dd"],"aliases":["…"]}   (create a new topic: kind is required, aliases optional; kind can never be core)
   {"op":"update","id":123,"content":"…","sources":["yyyy-MM-dd"]}
   {"op":"move","id":123,"topic":"…"}   (to an existing topic, keeping the entry exactly as it is; to move it into a new topic, also give kind, and optionally aliases)
-  {"op":"drop","id":123}
+  {"op":"drop","id":123,"reason":"…"}
   {"op":"set_topic","topic":"…","aliases":["…"]}
   {"op":"archive_project","topic":"…"}
 Only use the operations allowed below. The whole list is applied atomically: if any action is invalid, nothing is applied and you will be asked to correct it.

@@ -58,10 +58,20 @@ type Action struct {
 	Content string   `json:"content,omitempty"`
 	Sources []string `json:"sources,omitempty"`
 	Aliases []string `json:"aliases,omitempty"`
+	Reason  string   `json:"reason,omitempty"`
+}
+
+// Dropped records what an internal agent deleted and why.
+type Dropped struct {
+	ID      int64  `json:"id"`
+	Topic   string `json:"topic"`
+	Content string `json:"content"`
+	Reason  string `json:"reason"`
 }
 type BatchResult struct {
-	AddedIDs []int64 `json:"added_ids"`
-	Changed  bool    `json:"changed"`
+	AddedIDs []int64   `json:"added_ids"`
+	Changed  bool      `json:"changed"`
+	Dropped  []Dropped `json:"-"`
 }
 type ApplyOptions struct {
 	AllowedOps           map[string]bool
@@ -72,6 +82,8 @@ type ApplyOptions struct {
 	AllowedSources map[string]bool
 	// RequireSources rejects added entries that cite no diary.
 	RequireSources bool
+	// RequireReason rejects drops that do not say why.
+	RequireReason bool
 }
 type Violation struct {
 	Topic   string `json:"topic,omitempty"`
