@@ -1,6 +1,6 @@
 # Configuration
 
-Precedence: process environment > `.env` > YAML > defaults. Missing YAML is allowed when all required secrets/settings are supplied elsewhere. Configuration is read once at startup. Invalid fields are reported together. `NAMIDIARY_CONFIG` selects YAML (default `./config.yml`); `NAMIDIARY_ENV_FILE` selects dotenv (default `./.env`). Dotenv supports comments, `KEY=VALUE`, and quoted values; it never overwrites an existing environment variable.
+Precedence: process environment > `.env` > YAML > defaults. Missing YAML is allowed when all required secrets/settings are supplied elsewhere. Configuration is read once at startup. Invalid fields are reported together, and unknown YAML keys are rejected at startup. `NAMIDIARY_CONFIG` selects YAML (default `./config.yml`); `NAMIDIARY_ENV_FILE` selects dotenv (default `./.env`). Dotenv supports comments, `KEY=VALUE`, and quoted values; it never overwrites an existing environment variable.
 
 Every scalar has a `NAMIDIARY_` environment name using double underscores between path segments. Lists use comma-separated values. Durations use Go notation, such as `90m` or `24h`. Optional display names appear only in generated prompts; leave them empty to use neutral roles.
 
@@ -11,8 +11,6 @@ Every scalar has a `NAMIDIARY_` environment name using double underscores betwee
 | `app.debug` | `false` | `NAMIDIARY_APP__DEBUG` |
 | `app.data_dir` | `./data` | `NAMIDIARY_APP__DATA_DIR` |
 | `app.timezone` | `UTC` | `NAMIDIARY_APP__TIMEZONE` |
-| `mcp.allowed_hosts` | `[localhost 127.0.0.1 [::1]]` | `NAMIDIARY_MCP__ALLOWED_HOSTS` |
-| `mcp.allowed_origins` | `[localhost 127.0.0.1 [::1]]` | `NAMIDIARY_MCP__ALLOWED_ORIGINS` |
 | `diary.search_limit` | `20` | `NAMIDIARY_DIARY__SEARCH_LIMIT` |
 | `diary.latest_max` | `31` | `NAMIDIARY_DIARY__LATEST_MAX` |
 | `diary.similar_limit` | `15` | `NAMIDIARY_DIARY__SIMILAR_LIMIT` |
@@ -44,12 +42,12 @@ Every scalar has a `NAMIDIARY_` environment name using double underscores betwee
 | `memory.limits.people.max_entries` | `20` | `NAMIDIARY_MEMORY__LIMITS__PEOPLE__MAX_ENTRIES` |
 | `memory.limits.area.max_topics` | `15` | `NAMIDIARY_MEMORY__LIMITS__AREA__MAX_TOPICS` |
 | `memory.limits.area.max_entries` | `20` | `NAMIDIARY_MEMORY__LIMITS__AREA__MAX_ENTRIES` |
-| `memory.limits.project.max_topics` | `7` | `NAMIDIARY_MEMORY__LIMITS__PROJECT__MAX_TOPICS` |
+| `memory.limits.project.max_topics` | `15` | `NAMIDIARY_MEMORY__LIMITS__PROJECT__MAX_TOPICS` |
 | `memory.limits.project.max_entries` | `15` | `NAMIDIARY_MEMORY__LIMITS__PROJECT__MAX_ENTRIES` |
 | `memory.dream.context_diaries` | `3` | `NAMIDIARY_MEMORY__DREAM__CONTEXT_DIARIES` |
 | `memory.maintenance.interval` | `0s` | `NAMIDIARY_MEMORY__MAINTENANCE__INTERVAL` |
 | `memory.backup.retention.policy` | `max_age` | `NAMIDIARY_MEMORY__BACKUP__RETENTION__POLICY` |
-| `memory.backup.retention.max_age` | `168h0m0s` | `NAMIDIARY_MEMORY__BACKUP__RETENTION__MAX_AGE` |
+| `memory.backup.retention.max_age` | `720h0m0s` | `NAMIDIARY_MEMORY__BACKUP__RETENTION__MAX_AGE` |
 | `memory.llm.base_url` | `https://openrouter.ai/api/v1` | `NAMIDIARY_MEMORY__LLM__BASE_URL` |
 | `memory.llm.model` | `google/gemini-2.5-flash` | `NAMIDIARY_MEMORY__LLM__MODEL` |
 | `memory.llm.api_key` | `required secret` | `NAMIDIARY_MEMORY__LLM__API_KEY` |

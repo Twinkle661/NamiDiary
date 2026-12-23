@@ -21,7 +21,7 @@ Memory is organised into topics. Every topic has a kind:
 - Prefer updating an existing entry over adding a near-duplicate. When a fact changes, update it; if the history matters, keep it briefly ("now X (previously Y)").
 - Leave out trivia that will not matter a month from now.
 {{if .Language}}- Write all entry content in {{.Language}}.{{else}}- Write entry content in the language the diaries are written in.{{end}}
-- "sources" lists the diary dates (yyyy-MM-dd) that support an entry.
+- "sources" lists the diary dates (yyyy-MM-dd) that support an entry. An update adds to the dates an entry already has, so list only new ones. Only the newest few are kept.
 
 ## Entries written by others
 
@@ -38,11 +38,11 @@ Your input is one message made of tagged sections. Depending on your task it con
 - <today>: the current date (yyyy-MM-dd).
 - <limits>: per-kind limits (max_topics, max_entries) and entry_max_chars.
 - <counts>: current topic and entry counts per kind.
-- <memory_library>: JSON list of topics: topic, kind, aliases, archived, and entries (id, content, sources, updated, updated_by).
+- <memory_library>: every topic as a "## topic (kind)" heading, with its aliases if it has any, followed by one line per entry: [id|newest source date|updated_by] content. The date is "-" when the entry has no source.
 - <diaries>: diary entries, oldest first, each as <diary date="yyyy-MM-dd"> with YAML front matter and body.
 - <violations>: limits that are currently exceeded.
 
-A topic whose "archived" is not null is a finished project and is read-only: never add to it.
+A topic marked "archived" in its heading is a finished project and is read-only: never add to it.
 
 ## Output
 

@@ -7,9 +7,7 @@ import (
 	"errors"
 	"io"
 	"log/slog"
-	"net"
 	"net/http"
-	"net/url"
 	"strings"
 	"time"
 
@@ -121,31 +119,6 @@ func Middleware(c config.Config, next http.Handler) http.Handler {
 				return
 			}
 		}
-		if r.URL.Path == "/mcp" || strings.HasPrefix(r.URL.Path, "/mcp/") {
-			if !allowed(r.Host, c.MCP.AllowedHosts) {
-				Error(rw, apperr.New(403, "FORBIDDEN_ORIGIN", "MCP host is not allowed."), false)
-				return
-			}
-			if origin := r.Header.Get("Origin"); origin != "" {
-				u, err := url.Parse(origin)
-				if err != nil || u.Host == "" || (u.Scheme != "http" && u.Scheme != "https") || !allowed(u.Host, c.MCP.AllowedOrigins) {
-					Error(rw, apperr.New(403, "FORBIDDEN_ORIGIN", "MCP origin is not allowed."), false)
-					return
-				}
-			}
-		}
 		next.ServeHTTP(rw, r)
 	})
-}
-func allowed(host string, list []string) bool {
-	if h, _, err := net.SplitHostPort(host); err == nil {
-		host = h
-	}
-	host = strings.Trim(host, "[]")
-	for _, h := range list {
-		if strings.EqualFold(host, strings.Trim(h, "[]")) {
-			return true
-		}
-	}
-	return false
 }

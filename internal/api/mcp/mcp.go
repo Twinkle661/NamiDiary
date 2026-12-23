@@ -76,7 +76,7 @@ func New(a *rest.API, version string) (*sdk.Server, http.Handler) {
 			readOnly = true
 		case "memory_get_entries":
 			fields = map[string]string{"topics": "array"}
-			description = "Read entries by topic names or aliases; omit topics to read the full library."
+			description = "Read entries by topic names or aliases; omit topics to read the full library. Use the entry ids with memory_update and memory_drop."
 			readOnly = true
 		case "memory_add":
 			fields = map[string]string{"topic": "string", "kind": "string", "content": "string", "sources": "array", "aliases": "array"}
@@ -189,7 +189,10 @@ func call(ctx context.Context, a *rest.API, name string, in Input) (any, error) 
 		if name == "memory_list_topics" {
 			return memory.Directory{Library: l}, nil
 		}
-		return l.Select(in.Topics)
+		if l, err = l.Select(in.Topics); err != nil {
+			return nil, err
+		}
+		return l.View(), nil
 	case "memory_status":
 		return a.Worker.Status(ctx)
 	case "memory_normalize":

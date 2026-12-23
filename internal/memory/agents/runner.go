@@ -111,6 +111,9 @@ func section(tag string, v any) string {
 	b, _ := json.Marshal(v)
 	return "<" + tag + ">" + string(b) + "</" + tag + ">\n"
 }
+func librarySection(l memory.Library) string {
+	return "<memory_library>\n" + l.Prompt() + "</memory_library>\n"
+}
 func (r *Runner) Run(ctx context.Context, agent string, until *string, project string) error {
 	lib, err := r.Store.Library(ctx)
 	if err != nil {
@@ -137,7 +140,7 @@ func (r *Runner) Run(ctx context.Context, agent string, until *string, project s
 		if err != nil {
 			return err
 		}
-		data += section("memory_library", lib) + "<diaries>\n"
+		data += librarySection(lib) + "<diaries>\n"
 		for _, e := range es {
 			data += "<diary date=\"" + e.Date + "\">\n" + e.Markdown() + "</diary>\n"
 		}
@@ -149,7 +152,7 @@ func (r *Runner) Run(ctx context.Context, agent string, until *string, project s
 				subset = append(subset, t)
 			}
 		}
-		data += section("memory_library", subset)
+		data += librarySection(subset)
 		opts.AllowedOps = map[string]bool{"add": true, "update": true}
 		opts.AllowedKindsForWrite = map[string]bool{"area": true}
 		opts.PostCheck = func(l *memory.Library) error {
@@ -161,7 +164,7 @@ func (r *Runner) Run(ctx context.Context, agent string, until *string, project s
 			return nil
 		}
 	case "compact":
-		data += section("memory_library", lib) + section("violations", memory.Violations(lib, r.Config.Limits))
+		data += librarySection(lib) + section("violations", memory.Violations(lib, r.Config.Limits))
 		delete(opts.AllowedOps, "archive_project")
 		opts.PostCheck = func(l *memory.Library) error {
 			v := memory.Violations(*l, r.Config.Limits)

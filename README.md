@@ -157,7 +157,7 @@ To run it in Docker without compiling anything, use the prebuilt image `ghcr.io/
 
 ## ✦ Design choices and non-goals
 
-- **Single user, trusted network.** There is bearer-token auth and MCP host/origin checks, but no multi-tenancy. Put TLS and rate limiting in a reverse proxy.
+- **Single user, trusted network.** There is bearer-token auth, but no multi-tenancy. Put TLS and rate limiting in a reverse proxy.
 - **No UI.** The diary is Markdown on disk, and the memory library is reachable over REST and MCP.
 - **No per-turn memory writes from the system itself.** Only the dream and the agent's own explicit tool calls change memory.
 - **Private by default.** Request bodies and auth headers are never logged. Debug mode does log full LLM prompts, which contain diaries, so keep it off in normal use.

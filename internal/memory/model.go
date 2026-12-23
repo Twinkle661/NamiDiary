@@ -176,6 +176,57 @@ func (l Library) Select(refs []string) (Library, error) {
 	return out, nil
 }
 
+type EntryView struct {
+	ID      int64  `json:"id"`
+	Content string `json:"content"`
+}
+type TopicView struct {
+	Topic   string      `json:"topic"`
+	Kind    string      `json:"kind"`
+	Aliases []string    `json:"aliases"`
+	Entries []EntryView `json:"entries"`
+}
+
+// View is what REST and MCP readers get. Provenance (sources, updated,
+// updated_by) is internal bookkeeping; CSV snapshots carry it in full.
+func (l Library) View() []TopicView {
+	out := []TopicView{}
+	for _, t := range l {
+		v := TopicView{t.Topic, t.Kind, t.Aliases, []EntryView{}}
+		for _, e := range t.Entries {
+			v.Entries = append(v.Entries, EntryView{e.ID, e.Content})
+		}
+		out = append(out, v)
+	}
+	return out
+}
+
+// Prompt renders the library for the memory agents: one line per entry with its
+// newest source date, which costs far fewer tokens than the JSON form.
+func (l Library) Prompt() string {
+	var b strings.Builder
+	for _, t := range l {
+		b.WriteString("## " + t.Topic + " (" + t.Kind)
+		if t.Archived != nil {
+			b.WriteString(", archived")
+		}
+		b.WriteString(")")
+		if len(t.Aliases) > 0 {
+			a, _ := json.Marshal(t.Aliases)
+			b.WriteString(" aliases: " + string(a))
+		}
+		b.WriteByte('\n')
+		for _, e := range t.Entries {
+			date := "-"
+			if n := len(e.Sources); n > 0 {
+				date = e.Sources[n-1]
+			}
+			fmt.Fprintf(&b, "[%d|%s|%s] %s\n", e.ID, date, e.UpdatedBy, strings.Join(strings.Fields(e.Content), " "))
+		}
+	}
+	return b.String()
+}
+
 type Directory struct{ Library Library }
 
 func (d Directory) MarshalJSON() ([]byte, error) {
@@ -247,6 +298,12 @@ func aliases(l Library, idx int, raw []string) ([]string, error) {
 	}
 	return out, nil
 }
+
+// MaxSources bounds provenance per entry, so a fact confirmed every day does
+// not grow without limit. The newest dates are kept.
+const MaxSources = 5
+
+// NormalizeSources validates, sorts and deduplicates dates, keeping the newest MaxSources.
 func NormalizeSources(xs []string) ([]string, error) {
 	out := []string{}
 	seen := map[string]bool{}
@@ -261,6 +318,9 @@ func NormalizeSources(xs []string) ([]string, error) {
 		}
 	}
 	sort.Strings(out)
+	if len(out) > MaxSources {
+		out = out[len(out)-MaxSources:]
+	}
 	return out, nil
 }
 func ValidateLibrary(l Library) error {

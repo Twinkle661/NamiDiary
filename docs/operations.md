@@ -23,7 +23,7 @@ Markdown is the source of truth, but only add/patch touch it; every read (get, l
 
 Memory lives in a separate database. Every worker-controlled committed change writes a CSV snapshot. Memory restore validates both CSV files, takes a safety snapshot, then replaces the library atomically, preserving ids. A missing `memory.db` is restored from the newest snapshot on startup; an existing corrupt database is not silently replaced. Keep the whole data directory backed up, including Markdown; memory CSVs do not contain diary bodies.
 
-Snapshot I/O failures are surfaced after the committed memory change; the SQL commit cannot be undone by a filesystem failure. Normalize retries a snapshot if the latest change has not been snapshotted. Retention defaults to seven days and always keeps the newest snapshot. Restore can preserve entries exceeding newly lowered configuration caps; normalize then handles entry/topic count violations.
+Snapshot I/O failures are surfaced after the committed memory change; the SQL commit cannot be undone by a filesystem failure. Normalize retries a snapshot if the latest change has not been snapshotted. Retention defaults to 30 days and always keeps the newest snapshot. Restore can preserve entries exceeding newly lowered configuration caps; normalize then handles entry/topic count violations.
 
 ## Memory model and concurrency
 
@@ -32,7 +32,7 @@ Snapshot I/O failures are surfaced after the committed memory change; the SQL co
 - **area:** ongoing domain with no endpoint.
 - **project:** a finite goal; completion marks it for distillation into area topics.
 
-Topic names and aliases are trimmed, limited to 64 characters, and globally unique ignoring case. Topics allow up to ten aliases. A fact's sources are sorted unique diary dates. New-topic caps are hard errors; per-topic entry caps are soft and enqueue maintenance. REST writes use `updated_by=user`, MCP uses `agent`, and every internal LLM uses `dream`.
+Topic names and aliases are trimmed, limited to 64 characters, and globally unique ignoring case. Topics allow up to ten aliases. A fact's sources are sorted unique diary dates; only the newest five are kept, and longer lists are trimmed by the next maintenance pass. New-topic caps are hard errors; per-topic entry caps are soft and enqueue maintenance. REST writes use `updated_by=user`, MCP uses `agent`, and every internal LLM uses `dream`.
 
 One goroutine runs all memory jobs. External memory mutations and job requests fail fast when a job owns the write lock. Reads remain available through WAL snapshots. Dreams coalesce into at most one pending request. Every LLM action batch is atomic, including archive/compact restrictions and their post-checks. Invalid batches are retried with feedback; archive failures do not prevent subsequent maintenance steps. Init stops at the first failed replay pass and preserves earlier commits. Shutdown cancels background provider requests and uncommitted transactions.
 
@@ -83,6 +83,6 @@ On NixOS, `nix-shell` supplies Go, a C compiler, SQLite headers and make using t
 
 ## Security and privacy
 
-This is a single-user service for a trusted network. Put TLS and rate limiting in a reverse proxy before exposing it. Authentication uses a constant-time token comparison. MCP validates hosts and origins. The service never logs Authorization headers or HTTP request bodies. Debug mode deliberately logs full LLM prompts/replies, which include private diaries and memory; keep debug disabled for routine use. Provider error bodies are restricted to diagnostic logs, not client responses.
+This is a single-user service for a trusted network. Put TLS and rate limiting in a reverse proxy before exposing it. Authentication uses a constant-time token comparison. The service never logs Authorization headers or HTTP request bodies. Debug mode deliberately logs full LLM prompts/replies, which include private diaries and memory; keep debug disabled for routine use. Provider error bodies are restricted to diagnostic logs, not client responses.
 
 Local `config.yml`, `.env*`, and data are ignored by Git; example files contain placeholders only. Runtime display names are configuration-only. Implementation docs, prompts and fixtures use neutral roles.

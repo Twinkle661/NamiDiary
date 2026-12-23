@@ -139,8 +139,10 @@ func (a *API) handle(route string, r *http.Request) (int, any, error) {
 		if route == "GET /memory/topics" {
 			return 200, Content(memory.Directory{Library: l}), nil
 		}
-		l, err = l.Select(r.URL.Query()["topic"])
-		return 200, Content(l), err
+		if l, err = l.Select(r.URL.Query()["topic"]); err != nil {
+			return 0, nil, err
+		}
+		return 200, Content(l.View()), nil
 	case "GET /memory/status":
 		s, err := a.Worker.Status(ctx)
 		return 200, Content(s), err

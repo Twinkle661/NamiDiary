@@ -204,6 +204,22 @@ func TestFullServer(t *testing.T) {
 	if lib[lib.Resolve("preference")].Entries[0].UpdatedBy != memory.Agent {
 		t.Fatal("MCP provenance")
 	}
+	out, err = cs.CallTool(context.Background(), &sdk.CallToolParams{Name: "memory_get_entries", Arguments: map[string]any{"topics": []string{"preference"}}})
+	if err != nil || out.IsError {
+		t.Fatalf("MCP read %v %+v", err, out)
+	}
+	text := out.Content[0].(*sdk.TextContent).Text
+	if !strings.Contains(text, `"content":"An intentional fact"`) || !strings.Contains(text, `"id":`) || strings.Contains(text, "sources") || strings.Contains(text, "updated") {
+		t.Fatalf("MCP entries %s", text)
+	}
+	status, body = request("GET", "/memory/entries?topic=preference", "", true)
+	var restOut struct{ Content json.RawMessage }
+	if status != 200 || json.Unmarshal([]byte(body), &restOut) != nil || string(restOut.Content) != text {
+		t.Fatalf("REST and MCP entries differ: %s vs %s", body, text)
+	}
+	if status, _ = request("GET", "/memory/entries?topic=missing", "", true); status != 404 {
+		t.Fatalf("unknown topic %d", status)
+	}
 	status, body = request("GET", "/memory/status", "", true)
 	var result map[string]any
 	if status != 200 || json.Unmarshal([]byte(body), &result) != nil {
