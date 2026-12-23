@@ -39,7 +39,7 @@ func (p MaxAge) Prune(ss []Snapshot, now time.Time) []Snapshot {
 	return out
 }
 
-var Policies = map[string]func(config.Retention) RetentionPolicy{"max_age": func(c config.Retention) RetentionPolicy { return MaxAge{c.MaxAge} }}
+var Policies = map[string]func(config.Retention) RetentionPolicy{"max_age": func(c config.Retention) RetentionPolicy { return MaxAge{time.Duration(c.MaxAge)} }}
 var validName = regexp.MustCompile(`^([0-9]{8}T[0-9]{6}Z)(?:-([2-9]|[1-9][0-9]+))?$`)
 
 type Manager struct {

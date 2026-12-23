@@ -1,6 +1,7 @@
 package config
 
 import (
+	"encoding"
 	"encoding/json"
 	"fmt"
 	"net/url"
@@ -123,9 +124,37 @@ func (r Review) validDay() bool {
 	return strings.EqualFold(r.Day, "off")
 }
 
+// Days is a duration written in whole days ("30d"). Go notation ("720h") is
+// accepted too, so configs from before the unit existed keep working.
+type Days time.Duration
+
+func (d *Days) UnmarshalText(b []byte) error {
+	s := strings.TrimSpace(string(b))
+	if n, ok := strings.CutSuffix(s, "d"); ok {
+		days, err := strconv.ParseUint(n, 10, 16)
+		if err != nil {
+			return fmt.Errorf("invalid number of days %q", s)
+		}
+		*d = Days(days) * Days(24*time.Hour)
+		return nil
+	}
+	v, err := time.ParseDuration(s)
+	if err != nil {
+		return fmt.Errorf("invalid duration %q; use whole days such as 30d", s)
+	}
+	*d = Days(v)
+	return nil
+}
+func (d Days) MarshalText() ([]byte, error) {
+	if day := Days(24 * time.Hour); d%day == 0 {
+		return []byte(strconv.FormatInt(int64(d/day), 10) + "d"), nil
+	}
+	return []byte(time.Duration(d).String()), nil
+}
+
 type Retention struct {
-	Policy string        `yaml:"policy"`
-	MaxAge time.Duration `yaml:"max_age"`
+	Policy string `yaml:"policy"`
+	MaxAge Days   `yaml:"max_age"`
 }
 type Memory struct {
 	EntryMaxChars int    `yaml:"entry_max_chars"`
@@ -176,8 +205,8 @@ func Defaults() Config {
 	c.Memory.Dream.ContextDiaries = 3
 	c.Memory.Dream.ContextSummaries = 7
 	c.Memory.Review = Review{Day: "sunday", ContextDiaries: 14}
-	c.Memory.Backup.Retention = Retention{"max_age", 720 * time.Hour}
-	c.Memory.LLM = LLM{BaseURL: "https://openrouter.ai/api/v1", Model: "google/gemini-2.5-flash", Temperature: 0.2, MaxTokens: 128000, Timeout: 180 * time.Second, JSONMode: true, MaxAttempts: 3}
+	c.Memory.Backup.Retention = Retention{"max_age", Days(30 * 24 * time.Hour)}
+	c.Memory.LLM = LLM{BaseURL: "https://openrouter.ai/api/v1", Model: "google/gemini-2.5-flash", Temperature: 0.2, MaxTokens: 65536, Timeout: 180 * time.Second, JSONMode: true, MaxAttempts: 3}
 	return c
 }
 func Load() (Config, error) {
@@ -248,7 +277,9 @@ func walk(v reflect.Value, path []string, errs *[]string) {
 			continue
 		}
 		var err error
-		if f.Type() == reflect.TypeOf(time.Duration(0)) {
+		if u, ok := f.Addr().Interface().(encoding.TextUnmarshaler); ok {
+			err = u.UnmarshalText([]byte(raw))
+		} else if f.Type() == reflect.TypeOf(time.Duration(0)) {
 			var d time.Duration
 			d, err = time.ParseDuration(raw)
 			if err == nil {
@@ -321,7 +352,7 @@ func (c Config) Validate() []string {
 			check(l.MaxTopics > 0, "memory.limits."+k+".max_topics must be positive")
 		}
 	}
-	for k, v := range map[string]time.Duration{"diary.patch_window": c.Diary.PatchWindow, "diary.future_window": c.Diary.FutureWindow, "diary.embedding.timeout": c.Diary.Embedding.Timeout, "memory.llm.timeout": c.Memory.LLM.Timeout, "memory.backup.retention.max_age": c.Memory.Backup.Retention.MaxAge} {
+	for k, v := range map[string]time.Duration{"diary.patch_window": c.Diary.PatchWindow, "diary.future_window": c.Diary.FutureWindow, "diary.embedding.timeout": c.Diary.Embedding.Timeout, "memory.llm.timeout": c.Memory.LLM.Timeout, "memory.backup.retention.max_age": time.Duration(c.Memory.Backup.Retention.MaxAge)} {
 		check(v > 0, k+" must be positive")
 	}
 	check(c.Memory.Dream.ContextSummaries >= 0, "memory.dream.context_summaries must be nonnegative")

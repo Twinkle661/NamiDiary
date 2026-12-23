@@ -130,3 +130,36 @@ func TestExampleConfigsMatchDefaults(t *testing.T) {
 		}
 	}
 }
+func TestRetentionInDays(t *testing.T) {
+	day := 24 * time.Hour
+	load := func(raw, env string) (Config, error) {
+		path := filepath.Join(t.TempDir(), "config.yml")
+		if err := os.WriteFile(path, []byte("memory:\n  backup:\n    retention:\n      max_age: "+raw+"\n"), 0600); err != nil {
+			t.Fatal(err)
+		}
+		t.Setenv("NAMIDIARY_CONFIG", path)
+		t.Setenv("NAMIDIARY_ENV_FILE", path+".missing")
+		t.Setenv("NAMIDIARY_APP__API_KEY", "api")
+		t.Setenv("NAMIDIARY_DIARY__EMBEDDING__API_KEY", "embedding")
+		t.Setenv("NAMIDIARY_MEMORY__LLM__API_KEY", "llm")
+		if env != "" {
+			t.Setenv("NAMIDIARY_MEMORY__BACKUP__RETENTION__MAX_AGE", env)
+		}
+		return Load()
+	}
+	for raw, want := range map[string]time.Duration{"30d": 30 * day, "720h": 30 * day, "36h": 36 * time.Hour} {
+		c, err := load(raw, "")
+		if err != nil || time.Duration(c.Memory.Backup.Retention.MaxAge) != want {
+			t.Errorf("%s: %v %v", raw, err, c.Memory.Backup.Retention)
+		}
+	}
+	for _, raw := range []string{"0d", "-3d", "1.5d", "d", "30", "month"} {
+		if _, err := load(raw, ""); err == nil {
+			t.Errorf("accepted %s", raw)
+		}
+	}
+	c, err := load("30d", "14d")
+	if err != nil || time.Duration(c.Memory.Backup.Retention.MaxAge) != 14*day || !strings.Contains(c.Masked(), `"14d"`) {
+		t.Fatalf("environment override: %v %s", err, c.Masked())
+	}
+}
