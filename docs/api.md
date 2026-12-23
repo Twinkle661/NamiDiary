@@ -26,6 +26,7 @@ All routes except `/healthz` require `Authorization: Bearer TOKEN`. Bodies are J
 | POST | `/memory/topics/{topic}/archive` | Mark a project for archive maintenance |
 | POST | `/memory/normalize` | Background repair/archive/compact/snapshot/prune |
 | POST | `/memory/dream` | `date=yyyy-MM-dd` (default: newest diary, not today); run a dream now as of that date, e.g. to retry last night's failed dream. REST only |
+| POST | `/memory/review` | `recent=1..365` (default `memory.review.context_diaries`); review the whole library now, then archive and compact. REST only |
 | POST | `/memory/init` | `recent=0..365`; safety snapshot, reset, sequential historical replay |
 | POST | `/memory/restore` | `{"snapshot":"TIMESTAMP"}` or `{}` for newest; background job |
 | GET | `/memory/status` | Busy state, pending dream, last 20 jobs, violations, archives, latest snapshot |
@@ -53,4 +54,4 @@ Connect a streamable HTTP MCP client to `http://localhost:8188/mcp`, supplying t
 | `memory_set_topic`, `memory_archive_project` | Alias replacement / project completion |
 | `memory_normalize`, `memory_status` | Maintenance and progress |
 
-Init, restore, snapshots and similar are not MCP tools. Each tool returns one text content item; structured results are JSON text. Tool errors set `isError=true` with the REST error shape. The server identifies as `namidiary`; build version defaults to `dev`.
+Init, restore, review, snapshots and similar are not MCP tools. Each tool returns one text content item; structured results are JSON text. Tool errors set `isError=true` with the REST error shape. The server identifies as `namidiary`; build version defaults to `dev`.

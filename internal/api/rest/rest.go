@@ -24,7 +24,7 @@ type API struct {
 	Backup *backup.Manager
 }
 
-var Routes = []string{"GET /healthz", "GET /diary/search", "GET /diary/latest", "GET /diary/{date}", "POST /diary/{date}", "POST /diary/patch", "POST /diary/similar", "POST /diary/normalize", "POST /diary/init", "GET /memory/topics", "GET /memory/entries", "POST /memory/entries", "PUT /memory/entries/{id}", "DELETE /memory/entries/{id}", "PATCH /memory/topics/{topic}", "POST /memory/topics/{topic}/archive", "POST /memory/normalize", "POST /memory/dream", "POST /memory/init", "POST /memory/restore", "GET /memory/status", "GET /memory/snapshots", "GET /context/static", "POST /context/dynamic"}
+var Routes = []string{"GET /healthz", "GET /diary/search", "GET /diary/latest", "GET /diary/{date}", "POST /diary/{date}", "POST /diary/patch", "POST /diary/similar", "POST /diary/normalize", "POST /diary/init", "GET /memory/topics", "GET /memory/entries", "POST /memory/entries", "PUT /memory/entries/{id}", "DELETE /memory/entries/{id}", "PATCH /memory/topics/{topic}", "POST /memory/topics/{topic}/archive", "POST /memory/normalize", "POST /memory/dream", "POST /memory/review", "POST /memory/init", "POST /memory/restore", "GET /memory/status", "GET /memory/snapshots", "GET /context/static", "POST /context/dynamic"}
 
 func Number(r *http.Request, key string, def, lo, hi int) (int, error) {
 	raw, ok := r.URL.Query()[key]
@@ -178,6 +178,15 @@ func (a *API) handle(route string, r *http.Request) (int, any, error) {
 			return 0, nil, err
 		}
 		return 202, map[string]string{"status": "accepted", "job": "dream"}, nil
+	case "POST /memory/review":
+		n, err := Number(r, "recent", a.Config.Memory.Review.ContextDiaries, 1, 365)
+		if err != nil {
+			return 0, nil, err
+		}
+		if err := a.Worker.Request("review", n, ""); err != nil {
+			return 0, nil, err
+		}
+		return 202, map[string]string{"status": "accepted", "job": "review"}, nil
 	case "POST /memory/normalize", "POST /memory/init", "POST /memory/restore":
 		job := "maintenance"
 		recent := 0

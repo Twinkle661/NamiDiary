@@ -206,3 +206,50 @@ func TestPromptRendering(t *testing.T) {
 		t.Fatalf("got %q", got)
 	}
 }
+
+func TestMoveKeepsEntry(t *testing.T) {
+	s, _ := testutil.Store(t)
+	ctx := context.Background()
+	run := func(as ...memory.Action) error {
+		_, err := s.Apply(ctx, memory.Dream, as, memory.ApplyOptions{})
+		return err
+	}
+	if _, err := s.Apply(ctx, memory.User, []memory.Action{
+		{Op: "add", Topic: "profile", Content: "first"},
+		{Op: "add", Topic: "profile", Content: "about a parent", Sources: []string{"2026-01-01"}},
+		{Op: "add", Topic: "thesis", Kind: "area", Content: "due in spring"},
+		{Op: "add", Topic: "done", Kind: "project", Content: "over"},
+		{Op: "archive_project", Topic: "done"}}, memory.ApplyOptions{}); err != nil {
+		t.Fatal(err)
+	}
+	l, _ := s.Library(ctx)
+	before := l[l.Resolve("profile")].Entries[1]
+	for _, tc := range []struct {
+		a    memory.Action
+		want string
+	}{
+		{memory.Action{Op: "move", ID: 99, Topic: "thesis"}, "NOT_FOUND"},
+		{memory.Action{Op: "move", ID: 2, Topic: "nobody"}, "INVALID_REQUEST"},
+		{memory.Action{Op: "move", ID: 2, Topic: "profile"}, "INVALID_REQUEST"},
+		{memory.Action{Op: "move", ID: 2, Topic: "thesis", Content: "edited"}, "INVALID_REQUEST"},
+		{memory.Action{Op: "move", ID: 2, Topic: "done"}, "TOPIC_ARCHIVED"},
+		{memory.Action{Op: "move", ID: 3, Topic: "thesis", Kind: "project"}, "KIND_MISMATCH"}} {
+		code(t, run(tc.a), tc.want)
+	}
+	if err := run(memory.Action{Op: "move", ID: 2, Topic: "Parent", Kind: "people", Aliases: []string{"mum"}}, memory.Action{Op: "move", ID: 3, Topic: "Dissertation", Kind: "project"}); err != nil {
+		t.Fatal(err)
+	}
+	l, _ = s.Library(ctx)
+	got := l[l.Resolve("mum")].Entries
+	a, _ := json.Marshal(before)
+	b, _ := json.Marshal(got[0])
+	if len(got) != 1 || string(a) != string(b) {
+		t.Fatalf("moved entry changed: %s -> %s", a, b)
+	}
+	if es := l[l.Resolve("profile")].Entries; len(es) != 1 || es[0].Content != "first" {
+		t.Fatalf("source topic %+v", es)
+	}
+	if l.Resolve("thesis") >= 0 || l[l.Resolve("Dissertation")].Kind != "project" {
+		t.Fatal("emptied topic kept")
+	}
+}

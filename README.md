@@ -25,6 +25,8 @@ Most agent memory works turn by turn: it pulls "facts" out of every message and 
 
 ☾ **Dreaming, not per-turn extraction.** Memory updates once, after a new diary entry is written, not after every message. The dream agent sees the newest entry (with the two before it in full and a week of one-line summaries for context) and the current library, and returns one atomic batch of edits.
 
+✧ **Once a week it looks back.** After the diary of a chosen day, a review goes through the whole library: it drops what is over, moves what is in the wrong place, and notices distinctive habits that only show across several diaries.
+
 ❦ **Memory is bounded, so it has to forget.** Each fact is a single short entry (200 characters by default), and every kind of topic has caps. When a topic overflows, a compaction pass merges and drops entries until it is comfortably under its limit. When a project ends, whatever still matters is distilled into one or two lasting facts elsewhere, and the project is removed.
 
 ◎ **It is the agent's memory, not a user profile.** Memory is built from what the agent wrote, from the agent's point of view, including an evolving `self` topic for its own identity and principles. We accept the occasional misreading that comes with that as the price of authenticity.
@@ -39,6 +41,7 @@ Most agent memory works turn by turn: it pulls "facts" out of every message and 
                             ├──▶  diary.db         keyword (FTS5) + vector index
                             │
                             └──▶  ☾ dream  ──▶  memory.db   topics · facts · sources
+                                                   │   ├─ review    once a week → tidy the whole library
                                                    │   ├─ compact   over limits → merge & forget
                                                    │   └─ archive   finished project → area
                                                    ▼
@@ -131,7 +134,7 @@ Then connect the MCP server at `http://localhost:8188/mcp` (same bearer token) a
 | `area` | open-ended | Domains the user is committed to and keeps investing in, such as a career, a degree or a serious craft. Mere tastes go in `preference`. |
 | `project` | finite | Anything with a goal or an end, from a dissertation to holiday plans. When it is over, it is archived, and anything worth keeping moves to the topic it concerns. |
 
-Every entry is one standalone fact with sources (diary dates) and an `updated_by`. The default caps are listed in [docs/configuration.md](docs/configuration.md). The dream, archive and compact prompts are embedded in the binary and can be overridden one file at a time.
+Every entry is one standalone fact with sources (diary dates) and an `updated_by`. The default caps are listed in [docs/configuration.md](docs/configuration.md). The dream, review, archive and compact prompts are embedded in the binary and can be overridden one file at a time.
 
 ## ✦ Quick start
 

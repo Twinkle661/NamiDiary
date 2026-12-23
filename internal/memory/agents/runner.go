@@ -114,7 +114,27 @@ func section(tag string, v any) string {
 func (r *Runner) librarySection(l memory.Library) string {
 	return "<memory_library>\n" + l.Prompt(r.Location) + "</memory_library>\n"
 }
+
+// Run runs the dream, archive or compact agent. until dates a dream in the
+// past; project names the topic to archive.
 func (r *Runner) Run(ctx context.Context, agent string, until *string, project string) error {
+	return r.run(ctx, agent, until, project, 0)
+}
+
+// Review runs the review agent over the newest n diaries.
+func (r *Runner) Review(ctx context.Context, n int) error {
+	return r.run(ctx, "review", nil, "", n)
+}
+
+// diaryText renders diaries in full.
+func diaryText(es []diary.Entry) string {
+	out := "<diaries>\n"
+	for _, e := range es {
+		out += "<diary date=\"" + e.Date + "\">\n" + e.Markdown() + "</diary>\n"
+	}
+	return out + "</diaries>"
+}
+func (r *Runner) run(ctx context.Context, agent string, until *string, project string, recent int) error {
 	lib, err := r.Store.Library(ctx)
 	if err != nil {
 		return err
@@ -133,7 +153,7 @@ func (r *Runner) Run(ctx context.Context, agent string, until *string, project s
 	limits["entry_max_chars"] = r.Config.EntryMaxChars
 	data := "<today>" + today + "</today>\n" + section("limits", limits) + section("counts", lib.Counts())
 	opts := memory.ApplyOptions{AllowedSources: lib.SourceDates()}
-	opts.AllowedOps = map[string]bool{"add": true, "update": true, "drop": true, "set_topic": true, "archive_project": true}
+	opts.AllowedOps = map[string]bool{"add": true, "update": true, "move": true, "drop": true, "set_topic": true, "archive_project": true}
 	switch agent {
 	case "dream":
 		full := r.Config.Dream.ContextDiaries
@@ -154,11 +174,17 @@ func (r *Runner) Run(ctx context.Context, agent string, until *string, project s
 			data += "</earlier_summaries>\n"
 			es = es[n:]
 		}
-		data += "<diaries>\n"
-		for _, e := range es {
-			data += "<diary date=\"" + e.Date + "\">\n" + e.Markdown() + "</diary>\n"
+		data += diaryText(es)
+	case "review":
+		es, err := r.Diary.Latest(ctx, diary.LatestQuery{N: recent})
+		if err != nil {
+			return err
 		}
-		data += "</diaries>"
+		opts.RequireSources = true
+		for _, e := range es {
+			opts.AllowedSources[e.Date] = true
+		}
+		data += r.librarySection(lib) + diaryText(es)
 	case "archive":
 		subset := memory.Library{}
 		for _, t := range lib {

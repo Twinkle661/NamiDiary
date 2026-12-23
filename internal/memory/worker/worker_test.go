@@ -19,6 +19,8 @@ import (
 type provider struct {
 	mu       sync.Mutex
 	calls    int
+	agents   []string
+	fail     string
 	messages [][]llm.Message
 	entered  chan struct{}
 	release  chan struct{}
@@ -27,6 +29,7 @@ type provider struct {
 func (p *provider) Complete(ctx context.Context, agent string, m []llm.Message) (string, error) {
 	p.mu.Lock()
 	p.calls++
+	p.agents = append(p.agents, agent)
 	first := p.calls == 1
 	p.messages = append(p.messages, append([]llm.Message{}, m...))
 	p.mu.Unlock()
@@ -37,6 +40,9 @@ func (p *provider) Complete(ctx context.Context, agent string, m []llm.Message) 
 		case <-ctx.Done():
 			return "", ctx.Err()
 		}
+	}
+	if agent == p.fail {
+		return "not json", nil
 	}
 	return `{"actions":[]}`, nil
 }
@@ -187,5 +193,72 @@ func TestRequestDream(t *testing.T) {
 	defer p.mu.Unlock()
 	if !strings.Contains(p.messages[1][1].Content, "<today>2026-01-03</today>") || !strings.Contains(p.messages[1][1].Content, `date="2026-01-03"`) || strings.Contains(p.messages[1][1].Content, `date="2026-01-10"`) {
 		t.Fatal("dated dream used wrong context")
+	}
+}
+func TestReviewScheduleAndOrder(t *testing.T) {
+	s, c := testutil.Store(t)
+	ctx := context.Background()
+	// An archived project makes the maintenance that follows visible.
+	if _, err := s.Apply(ctx, memory.User, []memory.Action{
+		{Op: "add", Topic: "goal", Kind: "project", Content: "over"}, {Op: "archive_project", Topic: "goal"}}, memory.ApplyOptions{}); err != nil {
+		t.Fatal(err)
+	}
+	p := &provider{}
+	d := &reader{}
+	r := &agents.Runner{Store: s, Config: c.Memory, Diary: d, Client: p, Location: time.UTC}
+	w := worker.New(ctx, s, r, backup.New(s, c.App.DataDir, c.Memory.Backup.Retention))
+	t.Cleanup(w.Stop)
+	steps := func() string {
+		p.mu.Lock()
+		defer p.mu.Unlock()
+		out := strings.Join(p.agents, " ")
+		p.agents = nil
+		return out
+	}
+	w.EnqueueDream("2026-01-11") // a Sunday
+	wait(t, w, 1)
+	if got := steps(); got != "dream review archive" {
+		t.Fatalf("Sunday ran %q", got)
+	}
+	w.EnqueueDream("2026-01-12")
+	wait(t, w, 2)
+	if got := steps(); got != "dream" {
+		t.Fatalf("Monday ran %q", got)
+	}
+	if err := w.Request("review", 5, ""); err != nil {
+		t.Fatal(err)
+	}
+	wait(t, w, 3)
+	st, _ := w.Status(ctx)
+	if got := steps(); got != "review" || st.LastJobs[0].Type != "review" || !st.LastJobs[0].OK {
+		t.Fatalf("manual review ran %q %+v", got, st.LastJobs[0])
+	}
+	d.mu.Lock()
+	defer d.mu.Unlock()
+	if d.queries[1].N != 14 || d.queries[len(d.queries)-1].N != 5 {
+		t.Fatalf("queries %+v", d.queries)
+	}
+}
+func TestFailedReviewDoesNotCompact(t *testing.T) {
+	s, c := testutil.Store(t)
+	ctx := context.Background()
+	s.Config.Limits.Profile.MaxEntries = 1
+	c.Memory.Limits.Profile.MaxEntries = 1
+	if _, err := s.Apply(ctx, memory.User, []memory.Action{{Op: "add", Topic: "profile", Content: "one"}, {Op: "add", Topic: "profile", Content: "two"}}, memory.ApplyOptions{}); err != nil {
+		t.Fatal(err)
+	}
+	p := &provider{fail: "review"}
+	r := &agents.Runner{Store: s, Config: c.Memory, Diary: &reader{}, Client: p, Location: time.UTC}
+	w := worker.New(ctx, s, r, backup.New(s, c.App.DataDir, c.Memory.Backup.Retention))
+	t.Cleanup(w.Stop)
+	if err := w.Request("review", 14, ""); err != nil {
+		t.Fatal(err)
+	}
+	wait(t, w, 1)
+	st, _ := w.Status(ctx)
+	p.mu.Lock()
+	defer p.mu.Unlock()
+	if st.LastJobs[0].OK || strings.Contains(strings.Join(p.agents, " "), "compact") {
+		t.Fatalf("job %+v agents %v", st.LastJobs[0], p.agents)
 	}
 }

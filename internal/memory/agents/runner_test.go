@@ -207,6 +207,9 @@ func TestPromptsRender(t *testing.T) {
 			t.Fatal(err)
 		}
 	}
+	if err := r.Review(context.Background(), 14); err != nil {
+		t.Fatal(err)
+	}
 	for _, m := range client.Messages {
 		if p := m[0].Content; strings.Contains(p, "{{") || strings.Contains(p, "<no value>") || !strings.Contains(p, "Where a fact goes") || !strings.Contains(p, "who Morgan is") || !strings.Contains(p, "who Quill is") || !strings.Contains(p, "in Welsh") || !strings.Contains(p, "at most 200 characters") {
 			t.Fatalf("prompt %s", p)
@@ -226,5 +229,27 @@ func TestPromptWithoutDataFails(t *testing.T) {
 	r := agents.Runner{Store: s, Diary: diaryReader{}, Client: client, Config: c.Memory, Location: time.UTC}
 	if err := r.Run(context.Background(), "dream", nil, ""); err == nil || len(client.Messages) != 0 {
 		t.Fatalf("incomplete prompt was sent: %v", err)
+	}
+}
+func TestReviewReadsDiariesAndMoves(t *testing.T) {
+	s, c := testutil.Store(t)
+	ctx := context.Background()
+	if _, err := s.Apply(ctx, memory.User, []memory.Action{{Op: "add", Topic: "profile", Content: "Not close to their father"}}, memory.ApplyOptions{}); err != nil {
+		t.Fatal(err)
+	}
+	d := &manyDiaries{}
+	client := &fakeLLM{Replies: []string{
+		`{"actions":[{"op":"add","topic":"preference","content":"habit","sources":["2025-01-01"]}]}`,
+		`{"actions":[{"op":"move","id":1,"topic":"Father","kind":"people"},{"op":"add","topic":"preference","content":"habit","sources":["2026-01-07","2026-01-12","2026-01-20"]}]}`}}
+	r := agents.Runner{Store: s, Diary: d, Client: client, Config: c.Memory, Location: time.UTC}
+	if err := r.Review(ctx, 14); err != nil {
+		t.Fatal(err)
+	}
+	if input := client.Messages[0][1].Content; d.queries[0].N != 14 || strings.Count(input, "<diary date=") != 14 || !strings.Contains(input, "Not close") {
+		t.Fatalf("review input %s", input)
+	}
+	l, _ := s.Library(ctx)
+	if len(client.Messages) != 2 || l.Resolve("Father") < 0 || len(l[l.Resolve("profile")].Entries) != 0 || len(l[l.Resolve("preference")].Entries[0].Sources) != 3 {
+		t.Fatalf("review result %+v", l)
 	}
 }

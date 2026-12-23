@@ -69,6 +69,7 @@ Action shapes:
   {"op":"add","topic":"…","content":"…","sources":["yyyy-MM-dd"]}   (add to an existing topic, including the core topics: no kind, no aliases)
   {"op":"add","topic":"…","kind":"people|area|project","content":"…","sources":["yyyy-MM-dd"],"aliases":["…"]}   (create a new topic: kind is required, aliases optional; kind can never be core)
   {"op":"update","id":123,"content":"…","sources":["yyyy-MM-dd"]}
+  {"op":"move","id":123,"topic":"…"}   (to an existing topic, keeping the entry exactly as it is; to move it into a new topic, also give kind, and optionally aliases)
   {"op":"drop","id":123}
   {"op":"set_topic","topic":"…","aliases":["…"]}
   {"op":"archive_project","topic":"…"}
