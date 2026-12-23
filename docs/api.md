@@ -29,7 +29,7 @@ All routes except `/healthz` require `Authorization: Bearer TOKEN`. Bodies are J
 | POST | `/memory/review` | `recent=1..365` (default `memory.review.context_diaries`); review the whole library now, then archive and compact. REST only |
 | POST | `/memory/init` | `recent=0..365`; safety snapshot, reset, sequential historical replay |
 | POST | `/memory/restore` | `{"snapshot":"TIMESTAMP"}` or `{}` for newest; background job |
-| GET | `/memory/status` | Busy state, pending dream, last 20 jobs, violations, archives, latest snapshot |
+| GET | `/memory/status` | Busy state, pending dream, last 20 jobs (each with the entries it dropped and why), violations, archives, latest snapshot |
 | GET | `/memory/snapshots` | Names, newest first; REST only |
 | GET | `/context/static` | `recent=0..max_recent`; summaries, core facts, directory |
 | POST | `/context/dynamic` | Same body as similar; `limit=0..max_limit` (default `diary.similar_limit`) results; related diary section |

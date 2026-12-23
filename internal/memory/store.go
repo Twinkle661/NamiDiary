@@ -349,6 +349,11 @@ func (s *Store) apply(lib *Library, src Source, a Action, o ApplyOptions, next *
 		e.Updated = now
 		e.UpdatedBy = src
 	case "drop":
+		if o.RequireReason && strings.TrimSpace(a.Reason) == "" {
+			return apperr.Invalid("A drop needs a reason.")
+		}
+		e := l[ti].Entries[ei]
+		result.Dropped = append(result.Dropped, Dropped{e.ID, l[ti].Topic, e.Content, strings.TrimSpace(a.Reason)})
 		l[ti].Entries = append(l[ti].Entries[:ei], l[ti].Entries[ei+1:]...)
 	case "set_topic":
 		as, err := aliases(l, ti, a.Aliases)

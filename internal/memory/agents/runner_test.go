@@ -253,3 +253,19 @@ func TestReviewReadsDiariesAndMoves(t *testing.T) {
 		t.Fatalf("review result %+v", l)
 	}
 }
+func TestDropNeedsReason(t *testing.T) {
+	s, c := testutil.Store(t)
+	ctx := context.Background()
+	if _, err := s.Apply(ctx, memory.User, []memory.Action{{Op: "add", Topic: "profile", Content: "one"}}, memory.ApplyOptions{}); err != nil {
+		t.Fatal(err)
+	}
+	client := &fakeLLM{Replies: []string{`{"actions":[{"op":"drop","id":1}]}`, `{"actions":[]}`}}
+	r := agents.Runner{Store: s, Diary: diaryReader{}, Client: client, Config: c.Memory, Location: time.UTC}
+	if err := r.Run(ctx, "dream", nil, ""); err != nil {
+		t.Fatal(err)
+	}
+	l, _ := s.Library(ctx)
+	if len(client.Messages) != 2 || !strings.Contains(client.Messages[1][3].Content, "needs a reason") || len(l[l.Resolve("profile")].Entries) != 1 {
+		t.Fatal("unexplained drop accepted")
+	}
+}

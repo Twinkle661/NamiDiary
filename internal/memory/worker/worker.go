@@ -26,9 +26,11 @@ type Job struct {
 	OK       bool   `json:"ok"`
 	Summary  string `json:"summary,omitempty"`
 	Error    string `json:"error,omitempty"`
-	Recent   int    `json:"-"`
-	Snapshot string `json:"-"`
-	Review   bool   `json:"-"`
+	// Dropped is what the internal agents deleted in this job, with their reasons.
+	Dropped  []memory.Dropped `json:"dropped,omitempty"`
+	Recent   int              `json:"-"`
+	Snapshot string           `json:"-"`
+	Review   bool             `json:"-"`
 }
 type Status struct {
 	Busy            bool               `json:"busy"`
@@ -56,6 +58,7 @@ type Worker struct {
 	pendingReview      bool
 	pendingMaintenance bool
 	stopped            bool
+	dropped            []memory.Dropped
 }
 
 func New(parent context.Context, s *memory.Store, r *agents.Runner, b *backup.Manager) *Worker {
@@ -63,6 +66,11 @@ func New(parent context.Context, s *memory.Store, r *agents.Runner, b *backup.Ma
 	w := &Worker{Store: s, Runner: r, Backup: b, ctx: ctx, cancel: cancel, done: make(chan struct{}), wake: make(chan struct{}, 1), jobs: make(chan Job, 1), last: []Job{}}
 	r.AfterChange = func(ctx context.Context) error { _, err := b.Snapshot(ctx); return err }
 	r.Progress = w.progress
+	r.OnDropped = func(d []memory.Dropped) {
+		w.mu.Lock()
+		defer w.mu.Unlock()
+		w.dropped = append(w.dropped, d...)
+	}
 	go w.loop()
 	return w
 }
@@ -281,6 +289,7 @@ func (w *Worker) run(j Job) {
 		slog.Info("Memory job finished", "job", j.Type)
 	}
 	w.mu.Lock()
+	j.Dropped, w.dropped = w.dropped, nil
 	w.last = append([]Job{j}, w.last...)
 	if len(w.last) > 20 {
 		w.last = w.last[:20]

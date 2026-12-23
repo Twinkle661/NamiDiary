@@ -21,6 +21,7 @@ type provider struct {
 	calls    int
 	agents   []string
 	fail     string
+	reply    map[string]string
 	messages [][]llm.Message
 	entered  chan struct{}
 	release  chan struct{}
@@ -40,6 +41,9 @@ func (p *provider) Complete(ctx context.Context, agent string, m []llm.Message) 
 		case <-ctx.Done():
 			return "", ctx.Err()
 		}
+	}
+	if raw, ok := p.reply[agent]; ok {
+		return raw, nil
 	}
 	if agent == p.fail {
 		return "not json", nil
@@ -260,5 +264,29 @@ func TestFailedReviewDoesNotCompact(t *testing.T) {
 	defer p.mu.Unlock()
 	if st.LastJobs[0].OK || strings.Contains(strings.Join(p.agents, " "), "compact") {
 		t.Fatalf("job %+v agents %v", st.LastJobs[0], p.agents)
+	}
+}
+func TestStatusListsDroppedEntries(t *testing.T) {
+	s, c := testutil.Store(t)
+	ctx := context.Background()
+	if _, err := s.Apply(ctx, memory.User, []memory.Action{{Op: "add", Topic: "profile", Content: "one"}}, memory.ApplyOptions{}); err != nil {
+		t.Fatal(err)
+	}
+	p := &provider{reply: map[string]string{"review": `{"actions":[{"op":"drop","id":1,"reason":"over"}]}`}}
+	r := &agents.Runner{Store: s, Config: c.Memory, Diary: &reader{}, Client: p, Location: time.UTC}
+	w := worker.New(ctx, s, r, backup.New(s, c.App.DataDir, c.Memory.Backup.Retention))
+	t.Cleanup(w.Stop)
+	if err := w.Request("review", 14, ""); err != nil {
+		t.Fatal(err)
+	}
+	wait(t, w, 1)
+	if err := w.RequestDream(""); err != nil {
+		t.Fatal(err)
+	}
+	wait(t, w, 2)
+	st, _ := w.Status(ctx)
+	want := memory.Dropped{ID: 1, Topic: "profile", Content: "one", Reason: "over"}
+	if d := st.LastJobs[1].Dropped; len(d) != 1 || d[0] != want || len(st.LastJobs[0].Dropped) != 0 {
+		t.Fatalf("jobs %+v", st.LastJobs)
 	}
 }

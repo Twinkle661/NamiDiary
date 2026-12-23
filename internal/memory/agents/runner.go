@@ -37,6 +37,7 @@ type Runner struct {
 	Location    *time.Location
 	AfterChange func(context.Context) error
 	Progress    func(string, int)
+	OnDropped   func([]memory.Dropped)
 	Backoff     time.Duration
 }
 
@@ -152,7 +153,7 @@ func (r *Runner) run(ctx context.Context, agent string, until *string, project s
 	_ = json.Unmarshal(limitJSON, &limits)
 	limits["entry_max_chars"] = r.Config.EntryMaxChars
 	data := "<today>" + today + "</today>\n" + section("limits", limits) + section("counts", lib.Counts())
-	opts := memory.ApplyOptions{AllowedSources: lib.SourceDates()}
+	opts := memory.ApplyOptions{AllowedSources: lib.SourceDates(), RequireReason: true}
 	opts.AllowedOps = map[string]bool{"add": true, "update": true, "move": true, "drop": true, "set_topic": true, "archive_project": true}
 	switch agent {
 	case "dream":
@@ -254,6 +255,9 @@ func (r *Runner) run(ctx context.Context, agent string, until *string, project s
 				counts := map[string]int{}
 				for _, action := range actions {
 					counts[action.Op]++
+				}
+				if r.OnDropped != nil && len(result.Dropped) > 0 {
+					r.OnDropped(result.Dropped)
 				}
 				slog.Info("Memory actions applied", "agent", agent, "actions", len(actions), "operations", counts)
 				if result.Changed && r.AfterChange != nil {
