@@ -241,6 +241,16 @@ func (s *Store) apply(lib *Library, src Source, a Action, o ApplyOptions, next *
 			e.Details = map[string]int{"actual": n, "max": s.Config.EntryMaxChars}
 			return e
 		}
+		if o.RequireSources && a.Op == "add" && len(a.Sources) == 0 {
+			return apperr.Invalid("An added entry needs at least one source date.")
+		}
+		if o.AllowedSources != nil {
+			for _, d := range a.Sources {
+				if !o.AllowedSources[d] {
+					return apperr.Invalid(fmt.Sprintf("Source %q is not a date in the input.", d))
+				}
+			}
+		}
 	}
 	ti, ei := -1, -1
 	if a.Op == "update" || a.Op == "drop" {

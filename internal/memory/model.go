@@ -68,6 +68,10 @@ type ApplyOptions struct {
 	AllowedKindsForWrite map[string]bool
 	PostCheck            func(*Library) error
 	ForbidCreateTopic    bool
+	// AllowedSources, when set, is every diary date the caller was shown; other dates are rejected as invented.
+	AllowedSources map[string]bool
+	// RequireSources rejects added entries that cite no diary.
+	RequireSources bool
 }
 type Violation struct {
 	Topic   string `json:"topic,omitempty"`
@@ -176,6 +180,19 @@ func (l Library) Select(refs []string) (Library, error) {
 	return out, nil
 }
 
+// SourceDates is the set of diary dates cited anywhere in the library.
+func (l Library) SourceDates() map[string]bool {
+	out := map[string]bool{}
+	for _, t := range l {
+		for _, e := range t.Entries {
+			for _, d := range e.Sources {
+				out[d] = true
+			}
+		}
+	}
+	return out
+}
+
 type EntryView struct {
 	ID      int64  `json:"id"`
 	Content string `json:"content"`
@@ -202,8 +219,9 @@ func (l Library) View() []TopicView {
 }
 
 // Prompt renders the library for the memory agents: one line per entry with its
-// newest source date, which costs far fewer tokens than the JSON form.
-func (l Library) Prompt() string {
+// newest source date, which costs far fewer tokens than the JSON form. Entries
+// written by the user or the agent also show the day (in loc) they were written.
+func (l Library) Prompt(loc *time.Location) string {
 	var b strings.Builder
 	for _, t := range l {
 		b.WriteString("## " + t.Topic + " (" + t.Kind)
@@ -221,7 +239,13 @@ func (l Library) Prompt() string {
 			if n := len(e.Sources); n > 0 {
 				date = e.Sources[n-1]
 			}
-			fmt.Fprintf(&b, "[%d|%s|%s] %s\n", e.ID, date, e.UpdatedBy, strings.Join(strings.Fields(e.Content), " "))
+			by := string(e.UpdatedBy)
+			if e.UpdatedBy != Dream {
+				if at, err := time.Parse(time.RFC3339Nano, e.Updated); err == nil {
+					by += "@" + at.In(loc).Format("2006-01-02")
+				}
+			}
+			fmt.Fprintf(&b, "[%d|%s|%s] %s\n", e.ID, date, by, strings.Join(strings.Fields(e.Content), " "))
 		}
 	}
 	return b.String()

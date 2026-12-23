@@ -6,6 +6,7 @@ import (
 	"errors"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/Twinkle661/NamiDiary/internal/apperr"
 	"github.com/Twinkle661/NamiDiary/internal/memory"
@@ -197,11 +198,11 @@ func TestSourcesAreBounded(t *testing.T) {
 func TestPromptRendering(t *testing.T) {
 	archived := "2026-01-09T00:00:00Z"
 	l := memory.Library{
-		{Topic: "Alpha", Kind: "people", Aliases: []string{"a, b", "c"}, Entries: []memory.Entry{{ID: 7, Content: "line one\nline two", Sources: []string{"2026-01-01", "2026-01-02"}, UpdatedBy: memory.Agent}}},
-		{Topic: "goal", Kind: "project", Archived: &archived, Entries: []memory.Entry{{ID: 8, Content: "done", UpdatedBy: memory.User}}},
+		{Topic: "Alpha", Kind: "people", Aliases: []string{"a, b", "c"}, Entries: []memory.Entry{{ID: 7, Content: "line one\nline two", Sources: []string{"2026-01-01", "2026-01-02"}, Updated: "2026-01-02T23:30:00Z", UpdatedBy: memory.Agent}, {ID: 9, Content: "auto", Updated: "2026-01-02T23:30:00Z", UpdatedBy: memory.Dream}}},
+		{Topic: "goal", Kind: "project", Archived: &archived, Entries: []memory.Entry{{ID: 8, Content: "done", Updated: "2026-01-02T10:00:00Z", UpdatedBy: memory.User}}},
 	}
-	want := "## Alpha (people) aliases: [\"a, b\",\"c\"]\n[7|2026-01-02|agent] line one line two\n## goal (project, archived)\n[8|-|user] done\n"
-	if got := l.Prompt(); got != want {
+	want := "## Alpha (people) aliases: [\"a, b\",\"c\"]\n[7|2026-01-02|agent@2026-01-03] line one line two\n[9|-|dream] auto\n## goal (project, archived)\n[8|-|user@2026-01-02] done\n"
+	if got := l.Prompt(time.FixedZone("", 3600)); got != want {
 		t.Fatalf("got %q", got)
 	}
 }

@@ -45,6 +45,7 @@ Every scalar has a `NAMIDIARY_` environment name using double underscores betwee
 | `memory.limits.project.max_topics` | `15` | `NAMIDIARY_MEMORY__LIMITS__PROJECT__MAX_TOPICS` |
 | `memory.limits.project.max_entries` | `15` | `NAMIDIARY_MEMORY__LIMITS__PROJECT__MAX_ENTRIES` |
 | `memory.dream.context_diaries` | `3` | `NAMIDIARY_MEMORY__DREAM__CONTEXT_DIARIES` |
+| `memory.dream.context_summaries` | `7` | `NAMIDIARY_MEMORY__DREAM__CONTEXT_SUMMARIES` |
 | `memory.maintenance.interval` | `0s` | `NAMIDIARY_MEMORY__MAINTENANCE__INTERVAL` |
 | `memory.backup.retention.policy` | `max_age` | `NAMIDIARY_MEMORY__BACKUP__RETENTION__POLICY` |
 | `memory.backup.retention.max_age` | `720h0m0s` | `NAMIDIARY_MEMORY__BACKUP__RETENTION__MAX_AGE` |
@@ -64,6 +65,6 @@ Every scalar has a `NAMIDIARY_` environment name using double underscores betwee
 | `memory.llm.agents.compact.temperature` | `inherit` | `NAMIDIARY_MEMORY__LLM__AGENTS__COMPACT__TEMPERATURE` |
 | `memory.prompts_dir` | `empty` | `NAMIDIARY_MEMORY__PROMPTS_DIR` |
 
-`memory.entry_max_chars` is 20..2000, counted as Unicode code points. All counts are positive except static default recent (may be zero); maintenance interval may be zero to disable the timer. Per-agent temperatures inherit when null. URLs must be absolute HTTP(S) URLs. Custom prompt files in `memory.prompts_dir` override embedded `dream.md`, `archive.md`, `compact.md`, and `shared_rules.md` individually. Templates receive `AgentName`, `UserName`, `Language`, `EntryMaxChars`, `Limits`, and `Today`.
+`memory.entry_max_chars` is 20..2000, counted as Unicode code points. All counts are positive except static default recent and dream context summaries (may be zero); maintenance interval may be zero to disable the timer. Per-agent temperatures inherit when null. URLs must be absolute HTTP(S) URLs. Custom prompt files in `memory.prompts_dir` override embedded `dream.md`, `archive.md`, `compact.md`, and `shared_rules.md` individually. Include the shared rules with `{{template "shared_rules" .}}`; without the trailing dot the job fails, because the rules would get no values. Templates receive `AgentName`, `UserName`, `Language`, `EntryMaxChars`, `Limits`, and `Today`.
 
 See [config.example.yml](../config.example.yml) for an annotated example.

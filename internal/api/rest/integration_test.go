@@ -29,7 +29,7 @@ import (
 func TestFullServer(t *testing.T) {
 	c := testutil.Config(t)
 	provider := testutil.Provider(t, func(map[string]any) string {
-		return `{"actions":[{"op":"add","topic":"profile","content":"A durable memory"}]}`
+		return `{"actions":[{"op":"add","topic":"profile","content":"A durable memory","sources":["2026-01-01"]}]}`
 	})
 	c.Diary.Embedding.BaseURL = provider.URL
 	c.Memory.LLM.BaseURL = provider.URL
