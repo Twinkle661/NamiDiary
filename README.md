@@ -153,7 +153,7 @@ curl -H "Authorization: Bearer $TOKEN" http://localhost:8188/memory/status   # w
 curl -H "Authorization: Bearer $TOKEN" http://localhost:8188/context/static
 ```
 
-To run it in Docker, follow [docs/operations.md](docs/operations.md#containers).
+To run it in Docker without compiling anything, use the prebuilt image `ghcr.io/twinkle661/namidiary:latest`; follow [docs/operations.md](docs/operations.md#containers).
 
 ## ✦ Design choices and non-goals
 
