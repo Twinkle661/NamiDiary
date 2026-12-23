@@ -105,6 +105,9 @@ func TestBusyReadsAndCoalescing(t *testing.T) {
 	if _, err := w.Apply(context.Background(), memory.User, []memory.Action{{Op: "add", Topic: "profile", Content: "fact"}}); err == nil || !strings.Contains(err.Error(), "MEMORY_BUSY") {
 		t.Fatalf("write busy %v", err)
 	}
+	if _, err := w.Import(context.Background(), []byte("topic,content\nprofile,x\n")); err == nil || !strings.Contains(err.Error(), "MEMORY_BUSY") {
+		t.Fatalf("import busy %v", err)
+	}
 	if err := w.Request("init", 0, ""); err == nil {
 		t.Fatal("job accepted while busy")
 	}

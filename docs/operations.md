@@ -25,6 +25,23 @@ Memory lives in a separate database. Every worker-controlled committed change wr
 
 Snapshot I/O failures are surfaced after the committed memory change; the SQL commit cannot be undone by a filesystem failure. Normalize retries a snapshot if the latest change has not been snapshotted. Retention defaults to 30 days and always keeps the newest snapshot. Restore can preserve entries exceeding newly lowered configuration caps; normalize then handles entry/topic count violations.
 
+### Editing memory in a spreadsheet
+
+```sh
+curl -H "Authorization: Bearer $TOKEN" http://localhost:8188/memory/export -o memory.csv
+# edit memory.csv, then:
+curl -H "Authorization: Bearer $TOKEN" --data-binary @memory.csv http://localhost:8188/memory/import
+```
+
+Use `--data-binary`; plain `-d` strips line breaks. **Import replaces the whole library**: a row missing from the file is an entry deleted, and anything written since the export is lost. If any row is wrong, nothing changes and the reply lists the problems by spreadsheet row (the header is row 1). On success the reply names a snapshot of the library as it was before, for `POST /memory/restore`.
+
+- **New entry:** add a row with `topic` and `content`, and leave `id`, `sources`, `updated` and `updated_by` blank. They become a new id, no sources, now, and `user`.
+- **Edited entry:** just change `content`. Changed text under an unchanged `updated` is recorded as written by the user now, so a dream will not undo it because of an older diary.
+- **Topics:** `kind`, `aliases` and `archived` belong to the topic. Fill them in on at least one of its rows; the others may be blank but must not disagree. A new topic needs a `kind`. To rename a topic, change `topic` on all its rows.
+- **Lists:** `aliases` and `sources` are JSON, such as `["one","two"]`.
+
+The file is comma-separated UTF-8. Columns may be reordered, and all but `topic` and `content` may be left out. Topics over their limits are accepted and then compacted, as after any other write.
+
 ## Memory model and concurrency
 
 - **core:** fixed `profile` (who the user is), `preference` (the user's tastes, habits, how they want to be treated, and agent–user agreements) and `self` (the agent's own identity, self-understanding and principles); never deleted.
