@@ -115,16 +115,18 @@ func TestReviewDay(t *testing.T) {
 		}
 	}
 }
-func TestExampleConfigMatchesDefaults(t *testing.T) {
-	c := Config{}
-	b, err := os.ReadFile("../../config.example.yml")
-	if err != nil {
-		t.Fatal(err)
-	}
-	if err = yaml.Unmarshal(b, &c); err != nil {
-		t.Fatal(err)
-	}
-	if got, want := c.Masked(), Defaults().Masked(); got != want {
-		t.Fatalf("example differs from defaults:\n%s\n%s", got, want)
+func TestExampleConfigsMatchDefaults(t *testing.T) {
+	for _, path := range []string{"../../config.example.yml", "../../docker_compose/copy-this-and-rename/config.example.yml"} {
+		b, err := os.ReadFile(path)
+		if err != nil {
+			t.Fatal(err)
+		}
+		c := Config{}
+		if err = yaml.Unmarshal(b, &c); err != nil {
+			t.Fatal(err)
+		}
+		if got, want := c.Masked(), Defaults().Masked(); got != want {
+			t.Errorf("%s differs from Defaults() in config.go; change both:\n%s\n%s", path, got, want)
+		}
 	}
 }
