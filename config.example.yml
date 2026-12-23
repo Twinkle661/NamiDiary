@@ -53,12 +53,12 @@ memory:
   backup:
     retention:
       policy: max_age       # pluggable; max_age is the only policy today
-      max_age: 720h         # 30 days
+      max_age: 30d          # whole days
   llm:
     base_url: https://openrouter.ai/api/v1   # client calls {base_url}/chat/completions
     model: google/gemini-2.5-flash           # example only
     temperature: 0.2
-    max_tokens: 128000       # includes reasoning tokens; lower it if your model rejects this
+    max_tokens: 65536       # includes reasoning tokens; lower it if your model rejects this
     timeout: 180s
     json_mode: true         # send response_format {"type":"json_object"}
     max_attempts: 3         # per agent call, including the first
