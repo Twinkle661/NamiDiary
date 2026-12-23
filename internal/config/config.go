@@ -177,7 +177,7 @@ func Defaults() Config {
 	c.Memory.Dream.ContextSummaries = 7
 	c.Memory.Review = Review{Day: "sunday", ContextDiaries: 14}
 	c.Memory.Backup.Retention = Retention{"max_age", 720 * time.Hour}
-	c.Memory.LLM = LLM{BaseURL: "https://openrouter.ai/api/v1", Model: "google/gemini-2.5-flash", Temperature: 0.2, MaxTokens: 32768, Timeout: 180 * time.Second, JSONMode: true, MaxAttempts: 3}
+	c.Memory.LLM = LLM{BaseURL: "https://openrouter.ai/api/v1", Model: "google/gemini-2.5-flash", Temperature: 0.2, MaxTokens: 128000, Timeout: 180 * time.Second, JSONMode: true, MaxAttempts: 3}
 	return c
 }
 func Load() (Config, error) {
