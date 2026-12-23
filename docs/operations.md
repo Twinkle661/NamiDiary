@@ -45,8 +45,17 @@ cp deployment/config.example.yml deployment/config.yml
 cp deployment/.env.example deployment/.env
 # Fill deployment/.env; configure deployment/config.yml.
 # Make deployment/data writable by container UID 1000, GID 100.
-docker compose -f deployment/compose.yml up -d --build
+docker compose -f deployment/compose.yml up -d
 ```
+
+Compose pulls the prebuilt `linux/amd64` image `ghcr.io/twinkle661/namidiary`. CI publishes it after tests pass: `latest` follows `main`, every published commit also gets `sha-<7 digits>`, and `v*` Git tags get an image tag of the same name. Pin one of the last two to control upgrades. To upgrade `latest`:
+
+```sh
+docker compose -f deployment/compose.yml pull
+docker compose -f deployment/compose.yml up -d
+```
+
+On other architectures, or to run local changes, swap `image` for the commented `build: ..` line in `compose.yml` and add `--build` to `up`.
 
 The image runs as `1000:100` on Debian with CA certificates and timezone data. Compose mounts data read-write and configuration read-only, and injects secrets via `env_file`. The default host port is loopback-only. The binary's `healthcheck` subcommand avoids installing a separate HTTP client. If changing the internal port, also set `NAMIDIARY_APP__PORT` so the health probe uses the same port.
 

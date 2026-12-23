@@ -1,6 +1,7 @@
 services:
   namidiary:
-    build: ..
+    image: ghcr.io/twinkle661/namidiary:latest
+    # build: ..   # to build from a source checkout instead, replace image with this
     container_name: namidiary
     restart: unless-stopped
     ports:
